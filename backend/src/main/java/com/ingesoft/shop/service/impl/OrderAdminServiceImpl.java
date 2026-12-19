@@ -1,5 +1,6 @@
 package com.ingesoft.shop.service.impl;
 
+import java.util.Comparator;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -12,27 +13,29 @@ import com.ingesoft.shop.dto.request.UpdateOrderStatusRequest;
 import com.ingesoft.shop.dto.response.OrderDetailResponse;
 import com.ingesoft.shop.dto.response.OrderResponse;
 import com.ingesoft.shop.entity.Order;
+import com.ingesoft.shop.entity.OrderItem;
 import com.ingesoft.shop.entity.Payment;
+import com.ingesoft.shop.entity.Product;
 import com.ingesoft.shop.enums.OrderStatus;
 import com.ingesoft.shop.exception.BusinessException;
 import com.ingesoft.shop.exception.ErrorCode;
 import com.ingesoft.shop.repository.OrderRepository;
 import com.ingesoft.shop.repository.PaymentRepository;
+import com.ingesoft.shop.repository.ProductRepository;
 import com.ingesoft.shop.service.IOrderAdminService;
 
-/**
- * Implementación de {@link IOrderAdminService}: listado con filtro por
- * estado y transiciones de estado de las órdenes
- */
 @Service
 public class OrderAdminServiceImpl implements IOrderAdminService {
 
     private final OrderRepository orderRepository;
     private final PaymentRepository paymentRepository;
+    private final ProductRepository productRepository;
 
-    public OrderAdminServiceImpl(OrderRepository orderRepository, PaymentRepository paymentRepository) {
+    public OrderAdminServiceImpl(OrderRepository orderRepository, PaymentRepository paymentRepository,
+            ProductRepository productRepository) {
         this.orderRepository = orderRepository;
         this.paymentRepository = paymentRepository;
+        this.productRepository = productRepository;
     }
 
     @Override
@@ -82,8 +85,18 @@ public class OrderAdminServiceImpl implements IOrderAdminService {
     }
 
     private void restoreStock(Order order) {
-        order.getItems().forEach(item -> item.getProduct()
-                .setStock(item.getProduct().getStock() + item.getQuantity()));
+        order.getItems().stream()
+                .sorted(Comparator.comparing(item -> item.getProduct().getId()))
+                .forEach(item -> restoreItemStock(item));
+    }
+
+    private void restoreItemStock(OrderItem item) {
+        Product product = productRepository.findByIdForUpdate(item.getProduct().getId());
+        if (product == null) {
+            throw new BusinessException(ErrorCode.PRODUCT_NOT_FOUND,
+                    "El producto " + item.getProduct().getId() + " ya no existe");
+        }
+        product.setStock(product.getStock() + item.getQuantity());
     }
 
     private Order findOrder(UUID id) {

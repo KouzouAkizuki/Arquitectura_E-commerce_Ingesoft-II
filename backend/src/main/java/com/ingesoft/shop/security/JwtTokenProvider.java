@@ -15,9 +15,6 @@ import io.jsonwebtoken.security.Keys;
 import jakarta.annotation.PostConstruct;
 import javax.crypto.SecretKey;
 
-/**
- * Emision y validacion de tokens JWT
- */
 @Component
 public class JwtTokenProvider {
 
@@ -31,8 +28,16 @@ public class JwtTokenProvider {
 
     private SecretKey signingKey;
 
+    private static final int MIN_SECRET_BYTES = 32;
+
     @PostConstruct
     void init() {
+        if (secret == null || secret.isBlank() || secret.getBytes(StandardCharsets.UTF_8).length < MIN_SECRET_BYTES) {
+            throw new IllegalStateException(
+                    "JWT_SECRET ausente o corto: se requieren >= 32 bytes. "
+                            + "Defina la variable de entorno JWT_SECRET (ver backend/.env.example) "
+                            + "o use el perfil h2 para desarrollo local.");
+        }
         this.signingKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 
