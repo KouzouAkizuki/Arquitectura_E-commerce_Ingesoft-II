@@ -55,9 +55,6 @@ public class PaymentServiceImpl implements IPaymentService {
     }
 
     private String providerName() {
-        String simpleName = paymentProvider.getClass().getSimpleName();
-        int separator = simpleName.indexOf("PaymentProvider");
-        String base = separator > 0 ? simpleName.substring(0, separator) : simpleName;
-        return base.toUpperCase();
+        return paymentProvider.name();
     }
 }

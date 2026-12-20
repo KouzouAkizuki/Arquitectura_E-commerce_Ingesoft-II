@@ -17,15 +17,38 @@ public enum ErrorCode {
     VALIDATION_ERROR(HttpStatus.BAD_REQUEST),       /** 400: validacion de entrada fallida. */
     NOT_FOUND(HttpStatus.NOT_FOUND),                /** 404: la ruta no existe. */
     METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED), /** 405: metodo HTTP no permitido sobre la ruta. */
+    USER_NOT_FOUND(HttpStatus.NOT_FOUND),           /** 404: el usuario autenticado no existe en el sistema. */
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR); /** 500: fallo no controlado. */
 
     private final HttpStatus status;
+    private final String defaultMessage;
 
     ErrorCode(HttpStatus status) {
+        this(status, defaultMessage(status));
+    }
+
+    ErrorCode(HttpStatus status, String defaultMessage) {
         this.status = status;
+        this.defaultMessage = defaultMessage;
     }
 
     public HttpStatus getStatus() {
         return status;
+    }
+
+    public String getDefaultMessage() {
+        return defaultMessage;
+    }
+
+    private static String defaultMessage(HttpStatus status) {
+        return switch (status) {
+            case NOT_FOUND -> "Recurso no encontrado";
+            case CONFLICT -> "Conflicto con el estado actual del recurso";
+            case UNAUTHORIZED -> "No autenticado";
+            case FORBIDDEN -> "Acceso denegado";
+            case BAD_REQUEST -> "Datos de la peticion invalidos";
+            case PAYMENT_REQUIRED -> "Pago requerido";
+            default -> "Error interno del servidor";
+        };
     }
 }

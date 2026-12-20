@@ -16,6 +16,7 @@ import com.ingesoft.shop.exception.ErrorCode;
 import com.ingesoft.shop.repository.UserRepository;
 import com.ingesoft.shop.security.JwtTokenProvider;
 import com.ingesoft.shop.service.IAuthService;
+import com.ingesoft.shop.service.support.UserResolver;
 
 /**
  * Implementación de {@link IAuthService}
@@ -26,13 +27,16 @@ public class AuthServiceImpl implements IAuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
+    private final UserResolver userResolver;
 
     public AuthServiceImpl(UserRepository userRepository,
                             PasswordEncoder passwordEncoder,
-                            JwtTokenProvider jwtTokenProvider) {
+                            JwtTokenProvider jwtTokenProvider,
+                            UserResolver userResolver) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenProvider = jwtTokenProvider;
+        this.userResolver = userResolver;
     }
 
     @Override
@@ -62,13 +66,13 @@ public class AuthServiceImpl implements IAuthService {
     @Override
     @Transactional(readOnly = true)
     public UserResponse me(String email) {
-        return UserResponse.from(findUserByEmail(email));
+        return UserResponse.from(userResolver.getByEmail(email));
     }
 
     @Override
     @Transactional
     public UserResponse updateProfile(String email, UpdateProfileRequest request) {
-        User user = findUserByEmail(email);
+        User user = userResolver.getByEmail(email);
         if (!user.getEmail().equalsIgnoreCase(request.email())
                 && userRepository.existsByEmail(request.email())) {
             throw new BusinessException(ErrorCode.EMAIL_ALREADY_REGISTERED,
@@ -80,11 +84,5 @@ public class AuthServiceImpl implements IAuthService {
             user.setPasswordHash(passwordEncoder.encode(request.password()));
         }
         return UserResponse.from(user);
-    }
-
-    private User findUserByEmail(String email) {
-        return userRepository.findByEmail(email)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND,
-                        "No existe un usuario con el email " + email));
     }
 }
