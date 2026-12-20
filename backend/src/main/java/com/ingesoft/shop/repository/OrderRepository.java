@@ -15,8 +15,7 @@ import com.ingesoft.shop.enums.OrderStatus;
  */
 public interface OrderRepository extends JpaRepository<Order, UUID> {
 
-    boolean existsByOrderNumber(String orderNumber);
-
+    
     Optional<Order> findByOrderNumber(String orderNumber);
 
     Page<Order> findByUserIdOrderByCreatedAtDesc(UUID userId, Pageable pageable);

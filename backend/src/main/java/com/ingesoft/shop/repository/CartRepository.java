@@ -13,6 +13,4 @@ import com.ingesoft.shop.entity.Cart;
 public interface CartRepository extends JpaRepository<Cart, UUID> {
 
     Optional<Cart> findByUserId(UUID userId);
-
-    boolean existsByUserId(UUID userId);
 }
