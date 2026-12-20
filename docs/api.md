@@ -113,8 +113,8 @@ generado por [`GlobalExceptionHandler.java`](../backend/src/main/java/com/ingeso
 | 401 | No autenticado | Login con credenciales inválidas; token ausente/inválido/expirado en ruta protegida |
 | 402 | Pago requerido | La pasarela simulada rechazó el pago (`PAYMENT_DECLINED`); la orden queda `PENDING` para reintentar |
 | 403 | No autorizado | Usuario sin el rol requerido sobre la ruta |
-| 404 | No encontrado | Ruta inexistente; usuario inexistente; producto inexistente o desactivado; ítem de carrito ajeno; orden inexistente o ajena |
-| 405 | Método no permitido | Método HTTP no soportado sobre la ruta |
+| 404 | No encontrado | Ruta inexistente (`NOT_FOUND`, activo desde F4-1 con `throw-exception-if-no-handler-found`); usuario inexistente; producto inexistente o desactivado; ítem de carrito ajeno; orden inexistente o ajena |
+| 405 | Método no permitido | Método HTTP no soportado sobre la ruta (`METHOD_NOT_ALLOWED`) |
 | 409 | Conflicto | Email ya registrado; carrito vacío al hacer checkout; stock insuficiente; transición de estado de orden no permitida |
 | 500 | Error interno | Fallo no controlado (última línea de defensa; el detalle solo va a log) |
 
@@ -128,6 +128,7 @@ Estado actual de [`ErrorCode.java`](../backend/src/main/java/com/ingesoft/shop/e
 |--------|------|--------|
 | `EMAIL_ALREADY_REGISTERED` | 409 | Registro o cambio de email con email ya existente |
 | `INVALID_CREDENTIALS` | 401 | Login con email/contraseña incorrectos |
+| `INVALID_PAYMENT_DATA` | 400 | Datos de pago invalidos en el servicio de pagos (p. ej. falta `orderId`/`paymentData` o monto negativo). En la ruta HTTP el rechazo de entrada normalmente llega antes como `VALIDATION_ERROR` (Bean Validation de `PaymentData`) |
 | `PRODUCT_NOT_FOUND` | 404 | Producto inexistente (para el público: igual si está desactivado); al agregarlo al carrito; producto del carrito inexistente al hacer checkout |
 | `INSUFFICIENT_STOCK` | 409 | Stock insuficiente al agregar o actualizar la cantidad de un ítem del carrito; o al procesar el checkout |
 | `CART_EMPTY` | 409 | Intento de checkout con el carrito sin ítems |
@@ -708,7 +709,7 @@ usuario del token (el email viaja por el `Authentication`, nunca por el body).
 | Campo | Tipo | Restricciones |
 |-------|------|---------------|
 | `method` | string | requerido, máx. 30 caracteres (p. ej. `"card"`) |
-| `cardNumber` | string | requerido, máx. 25 caracteres. En el proveedor simulado, los dígitos que terminen en `0002` se rechazan |
+| `cardNumber` | string | requerido, solo dígitos (12 a 19, `@Pattern`). En el proveedor simulado, los dígitos que terminen en `0002` se rechazan |
 | `cardholderName` | string | **opcional**, máx. 100 caracteres |
 
 **Exito** (tarjeta válida; después de haber agregado ítems al carrito):

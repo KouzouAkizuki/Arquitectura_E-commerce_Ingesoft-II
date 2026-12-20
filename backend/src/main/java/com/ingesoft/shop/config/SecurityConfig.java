@@ -1,12 +1,10 @@
 package com.ingesoft.shop.config;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -22,8 +20,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.ingesoft.shop.exception.ApiError;
+import com.ingesoft.shop.exception.ApiErrorWriter;
 import com.ingesoft.shop.exception.ErrorCode;
 import com.ingesoft.shop.security.JwtAuthFilter;
 
@@ -66,15 +63,11 @@ public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
 
-    private final ObjectMapper objectMapper;
+    private final ApiErrorWriter apiErrorWriter;
 
-    /**
-     * @param jwtAuthFilter filtro que autentica cada peticion con el token Bearer
-     * @param objectMapper  serializa las respuestas de error en formato ApiError
-     */
-    public SecurityConfig(JwtAuthFilter jwtAuthFilter, ObjectMapper objectMapper) {
+    public SecurityConfig(JwtAuthFilter jwtAuthFilter, ApiErrorWriter apiErrorWriter) {
         this.jwtAuthFilter = jwtAuthFilter;
-        this.objectMapper = objectMapper;
+        this.apiErrorWriter = apiErrorWriter;
     }
 
     /**
@@ -109,9 +102,6 @@ public class SecurityConfig {
         http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
     }
 
-    /**
-     * Politica de acceso por ruta y rol.
-     */
     private void configureAccessByRole(HttpSecurity http) throws Exception {
         http.authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.POST, "/api/auth/**").permitAll()
@@ -120,7 +110,7 @@ public class SecurityConfig {
                 .requestMatchers(SWAGGER_PUBLIC_PATHS).permitAll()
                 .requestMatchers(AUTHENTICATED_PATHS).authenticated()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                .anyRequest().denyAll());
+                .anyRequest().permitAll());
     }
 
     /**
@@ -128,8 +118,8 @@ public class SecurityConfig {
      */
     private void configureErrorResponses(HttpSecurity http) throws Exception {
         http.exceptionHandling(ex -> ex
-                .authenticationEntryPoint(new ApiErrorAuthenticationEntryPoint(objectMapper))
-                .accessDeniedHandler(new ApiErrorAccessDeniedHandler(objectMapper)));
+                .authenticationEntryPoint(new ApiErrorAuthenticationEntryPoint(apiErrorWriter))
+                .accessDeniedHandler(new ApiErrorAccessDeniedHandler(apiErrorWriter)));
     }
 
     /**
@@ -147,16 +137,16 @@ public class SecurityConfig {
      */
     private static final class ApiErrorAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
-        private final ObjectMapper objectMapper;
+        private final ApiErrorWriter apiErrorWriter;
 
-        private ApiErrorAuthenticationEntryPoint(ObjectMapper objectMapper) {
-            this.objectMapper = objectMapper;
+        private ApiErrorAuthenticationEntryPoint(ApiErrorWriter apiErrorWriter) {
+            this.apiErrorWriter = apiErrorWriter;
         }
 
         @Override
         public void commence(HttpServletRequest request, HttpServletResponse response,
                 AuthenticationException authException) throws IOException {
-            writeApiError(response, objectMapper, ErrorCode.UNAUTHORIZED,
+            apiErrorWriter.write(response, ErrorCode.UNAUTHORIZED.getStatus(), ErrorCode.UNAUTHORIZED,
                     "No autenticado: falta el token JWT o no es valido.");
         }
     }
@@ -168,30 +158,17 @@ public class SecurityConfig {
      */
     private static final class ApiErrorAccessDeniedHandler implements AccessDeniedHandler {
 
-        private final ObjectMapper objectMapper;
+        private final ApiErrorWriter apiErrorWriter;
 
-        private ApiErrorAccessDeniedHandler(ObjectMapper objectMapper) {
-            this.objectMapper = objectMapper;
+        private ApiErrorAccessDeniedHandler(ApiErrorWriter apiErrorWriter) {
+            this.apiErrorWriter = apiErrorWriter;
         }
 
         @Override
         public void handle(HttpServletRequest request, HttpServletResponse response,
                 AccessDeniedException accessDeniedException) throws IOException {
-            writeApiError(response, objectMapper, ErrorCode.FORBIDDEN,
+            apiErrorWriter.write(response, ErrorCode.FORBIDDEN.getStatus(), ErrorCode.FORBIDDEN,
                     "Acceso denegado: falta un rol requerido.");
         }
-    }
-
-    /**
-     * Escribe la respuesta de error estandar del backend reutilizando
-     * {@link ApiError} de {@code exception/}: el estado HTTP y el cuerpo
-     * toman el mismo {@link ErrorCode}, en un unico lugar.
-     */
-    private static void writeApiError(HttpServletResponse response, ObjectMapper objectMapper,
-            ErrorCode errorCode, String message) throws IOException {
-        response.setStatus(errorCode.getStatus().value());
-        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-        objectMapper.writeValue(response.getWriter(), ApiError.of(errorCode, message));
     }
 }

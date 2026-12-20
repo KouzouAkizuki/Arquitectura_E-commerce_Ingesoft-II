@@ -1,10 +1,10 @@
 package com.ingesoft.shop.exception;
 
+import java.io.IOException;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
@@ -17,6 +17,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.NoHandlerFoundException;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.ConstraintViolationException;
 
 /**
@@ -30,21 +31,28 @@ public class GlobalExceptionHandler {
     /** Mensaje por defecto cuando una validacion falla sin detalle de campo. */
     private static final String DEFAULT_VALIDATION_MESSAGE = "Datos invalidos en la peticion.";
 
+    private final ApiErrorWriter apiErrorWriter;
+
+    public GlobalExceptionHandler(ApiErrorWriter apiErrorWriter) {
+        this.apiErrorWriter = apiErrorWriter;
+    }
+
     /**
      * Errores de negocio: el estado HTTP lo define el codigo
      */
     @ExceptionHandler(BusinessException.class)
-    public ResponseEntity<ApiError> handleBusinessException(BusinessException ex) {
-        return toResponse(ex.getErrorCode(), ex.getMessage());
+    public void handleBusinessException(BusinessException ex, HttpServletResponse response) throws IOException {
+        apiErrorWriter.write(response, ex.getErrorCode().getStatus(), ex.getErrorCode(), ex.getMessage());
     }
 
     /**
      * Validacion de {@code @RequestBody} fallida
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ApiError> handleMethodArgumentNotValid(MethodArgumentNotValidException ex) {
+    public void handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
+            HttpServletResponse response) throws IOException {
         String message = validationMessage(ex);
-        return toResponse(ErrorCode.VALIDATION_ERROR,
+        writeError(response, ErrorCode.VALIDATION_ERROR,
                 message.isEmpty() ? DEFAULT_VALIDATION_MESSAGE : message);
     }
 
@@ -52,12 +60,13 @@ public class GlobalExceptionHandler {
      * Validacion de parametros individuales (query, path o headers) fallida
      */
     @ExceptionHandler(ConstraintViolationException.class)
-    public ResponseEntity<ApiError> handleConstraintViolation(ConstraintViolationException ex) {
+    public void handleConstraintViolation(ConstraintViolationException ex, HttpServletResponse response)
+            throws IOException {
         String message = ex.getConstraintViolations().stream()
                 .map(violation -> violation.getPropertyPath() + ": " + violation.getMessage())
                 .sorted()
                 .collect(Collectors.joining("; "));
-        return toResponse(ErrorCode.VALIDATION_ERROR,
+        writeError(response, ErrorCode.VALIDATION_ERROR,
                 message.isEmpty() ? DEFAULT_VALIDATION_MESSAGE : message);
     }
 
@@ -65,8 +74,9 @@ public class GlobalExceptionHandler {
      * Falta un parametro de peticion requerido.
      */
     @ExceptionHandler(MissingServletRequestParameterException.class)
-    public ResponseEntity<ApiError> handleMissingParameter(MissingServletRequestParameterException ex) {
-        return toResponse(ErrorCode.VALIDATION_ERROR,
+    public void handleMissingParameter(MissingServletRequestParameterException ex,
+            HttpServletResponse response) throws IOException {
+        writeError(response, ErrorCode.VALIDATION_ERROR,
                 "Falta el parametro requerido: " + ex.getParameterName());
     }
 
@@ -75,8 +85,9 @@ public class GlobalExceptionHandler {
      * en {@code /api/products/{id}}).
      */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    public ResponseEntity<ApiError> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
-        return toResponse(ErrorCode.VALIDATION_ERROR,
+    public void handleTypeMismatch(MethodArgumentTypeMismatchException ex, HttpServletResponse response)
+            throws IOException {
+        writeError(response, ErrorCode.VALIDATION_ERROR,
                 "El parametro '" + ex.getName() + "' no tiene un valor valido: " + ex.getValue());
     }
 
@@ -84,18 +95,18 @@ public class GlobalExceptionHandler {
      * Cuerpo de la peticion ilegible (JSON malformado, tipo inesperado, etc.).
      */
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ApiError> handleUnreadableBody(HttpMessageNotReadableException ex) {
+    public void handleUnreadableBody(HttpMessageNotReadableException ex, HttpServletResponse response)
+            throws IOException {
         LOGGER.debug("Cuerpo de peticion no legible: {}", ex.getMessage());
-        return toResponse(ErrorCode.VALIDATION_ERROR,
-                "El cuerpo de la peticion no es un JSON valido.");
+        writeError(response, ErrorCode.VALIDATION_ERROR, "El cuerpo de la peticion no es un JSON valido.");
     }
 
     /**
      * La ruta no existe (ningun handler la atiende).
      */
     @ExceptionHandler(NoHandlerFoundException.class)
-    public ResponseEntity<ApiError> handleNoHandlerFound(NoHandlerFoundException ex) {
-        return toResponse(ErrorCode.NOT_FOUND,
+    public void handleNoHandlerFound(NoHandlerFoundException ex, HttpServletResponse response) throws IOException {
+        writeError(response, ErrorCode.NOT_FOUND,
                 "Ruta no encontrada: " + ex.getHttpMethod() + " " + ex.getRequestURL());
     }
 
@@ -103,8 +114,9 @@ public class GlobalExceptionHandler {
      * El metodo HTTP no esta permitido sobre la ruta.
      */
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
-    public ResponseEntity<ApiError> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex) {
-        return toResponse(ErrorCode.METHOD_NOT_ALLOWED,
+    public void handleMethodNotSupported(HttpRequestMethodNotSupportedException ex, HttpServletResponse response)
+            throws IOException {
+        writeError(response, ErrorCode.METHOD_NOT_ALLOWED,
                 "Metodo " + ex.getMethod() + " no permitido; metodos aceptados: "
                         + String.join(", ", ex.getSupportedMethods()));
     }
@@ -113,34 +125,31 @@ public class GlobalExceptionHandler {
      * Respaldo 403
      */
     @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<ApiError> handleAccessDenied(AccessDeniedException ex) {
-        return toResponse(ErrorCode.FORBIDDEN, "Acceso denegado: falta un rol requerido.");
+    public void handleAccessDenied(AccessDeniedException ex, HttpServletResponse response) throws IOException {
+        writeError(response, ErrorCode.FORBIDDEN, "Acceso denegado: falta un rol requerido.");
     }
 
     /**
      * Respaldo 401
      */
     @ExceptionHandler(AuthenticationException.class)
-    public ResponseEntity<ApiError> handleAuthentication(AuthenticationException ex) {
-        return toResponse(ErrorCode.UNAUTHORIZED,
-                "No autenticado: falta el token JWT o no es valido.");
+    public void handleAuthentication(AuthenticationException ex, HttpServletResponse response) throws IOException {
+        writeError(response, ErrorCode.UNAUTHORIZED, "No autenticado: falta el token JWT o no es valido.");
     }
 
     /**
      * Ultima linea de defensa 500
      */
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiError> handleUnexpected(Exception ex, HttpServletRequest request) {
+    public void handleUnexpected(Exception ex, HttpServletRequest request, HttpServletResponse response)
+            throws IOException {
         LOGGER.error("Error no controlado en {} {}: {}",
                 request.getMethod(), request.getRequestURI(), ex.getMessage(), ex);
-        return toResponse(ErrorCode.INTERNAL_ERROR, "Error interno del servidor.");
+        writeError(response, ErrorCode.INTERNAL_ERROR, "Error interno del servidor.");
     }
 
-    /**
-     * Construye la respuesta estandar
-     */
-    private ResponseEntity<ApiError> toResponse(ErrorCode errorCode, String message) {
-        return ResponseEntity.status(errorCode.getStatus()).body(ApiError.of(errorCode, message));
+    private void writeError(HttpServletResponse response, ErrorCode errorCode, String message) throws IOException {
+        apiErrorWriter.write(response, errorCode.getStatus(), errorCode, message);
     }
 
     /**

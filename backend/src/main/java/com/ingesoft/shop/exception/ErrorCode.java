@@ -10,6 +10,7 @@ public enum ErrorCode {
     INSUFFICIENT_STOCK(HttpStatus.CONFLICT),        /** 409: stock insuficiente (carrito o checkout). */
     CART_EMPTY(HttpStatus.CONFLICT),                /** 409: intento de checkout con el carrito vacio. */
     PAYMENT_DECLINED(HttpStatus.PAYMENT_REQUIRED),  /** 402: la pasarela rechazo el pago (orden queda PENDING). */
+    INVALID_PAYMENT_DATA(HttpStatus.BAD_REQUEST),   /** 400: los datos de pago del cliente son invalidos. */
     ORDER_NOT_FOUND(HttpStatus.NOT_FOUND),          /** 404: la orden no existe o no es del usuario autenticado. */
     FORBIDDEN(HttpStatus.FORBIDDEN),                /** 403: el usuario autenticado no tiene el rol requerido. */
     ORDER_STATUS_INVALID(HttpStatus.CONFLICT),      /** 409: transicion de estado de orden no permitida. */

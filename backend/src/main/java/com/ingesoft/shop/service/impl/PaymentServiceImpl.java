@@ -10,6 +10,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.ingesoft.shop.dto.request.PaymentData;
 import com.ingesoft.shop.entity.Payment;
+import com.ingesoft.shop.exception.BusinessException;
+import com.ingesoft.shop.exception.ErrorCode;
 import com.ingesoft.shop.repository.PaymentRepository;
 import com.ingesoft.shop.service.IPaymentService;
 import com.ingesoft.shop.service.payment.IPaymentProvider;
@@ -37,10 +39,12 @@ public class PaymentServiceImpl implements IPaymentService {
     @Transactional
     public PaymentResult process(UUID orderId, BigDecimal amount, PaymentData paymentData) {
         if (orderId == null || paymentData == null) {
-            throw new IllegalArgumentException("El pago requiere orderId y paymentData");
+            throw new BusinessException(ErrorCode.INVALID_PAYMENT_DATA,
+                    "El pago requiere orderId y paymentData");
         }
         if (amount == null || amount.signum() < 0) {
-            throw new IllegalArgumentException("El monto a cobrar debe ser >= 0");
+            throw new BusinessException(ErrorCode.INVALID_PAYMENT_DATA,
+                    "El monto a cobrar debe ser mayor o igual a 0");
         }
 
         PaymentResult result = paymentProvider.pay(amount, paymentData);

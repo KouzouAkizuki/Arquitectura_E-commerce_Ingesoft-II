@@ -99,7 +99,7 @@ function normalizeApiError(error: AxiosError): ApiError {
   }
 
   if (status === 403) {
-    // Sin token válido (backend: `FORBIDDEN` en `AccessDeniedException`).
+    // Autenticado con rol insuficiente (backend: `FORBIDDEN` en `AccessDeniedException`).
     return new ApiError({
       status,
       code: 'FORBIDDEN',
