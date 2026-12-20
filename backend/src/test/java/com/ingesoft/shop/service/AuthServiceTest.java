@@ -30,6 +30,7 @@ import com.ingesoft.shop.exception.ErrorCode;
 import com.ingesoft.shop.repository.UserRepository;
 import com.ingesoft.shop.security.JwtTokenProvider;
 import com.ingesoft.shop.service.impl.AuthServiceImpl;
+import com.ingesoft.shop.service.support.UserResolver;
 
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
@@ -51,7 +52,8 @@ class AuthServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new AuthServiceImpl(userRepository, passwordEncoder, jwtTokenProvider);
+        service = new AuthServiceImpl(userRepository, passwordEncoder, jwtTokenProvider,
+                new UserResolver(userRepository));
     }
 
     @Test

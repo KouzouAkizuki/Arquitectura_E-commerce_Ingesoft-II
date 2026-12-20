@@ -44,6 +44,7 @@ import com.ingesoft.shop.repository.UserRepository;
 import com.ingesoft.shop.service.impl.CheckoutServiceImpl;
 import com.ingesoft.shop.service.IPaymentService;
 import com.ingesoft.shop.service.payment.PaymentResult;
+import com.ingesoft.shop.service.support.UserResolver;
 
 @ExtendWith(MockitoExtension.class)
 class CheckoutServiceTest {
@@ -85,8 +86,9 @@ class CheckoutServiceTest {
         cart = new Cart(user);
         product = new Product("Cable USB-C 100W", "Cable USB-C de carga rapida",
                 new BigDecimal("120.00"), 3, null);
-        service = new CheckoutServiceImpl(userRepository, productRepository, cartRepository,
-                cartItemRepository, orderRepository, paymentService, transactionTemplate);
+        UserResolver userResolver = new UserResolver(userRepository);
+        service = new CheckoutServiceImpl(productRepository, cartRepository, cartItemRepository,
+                orderRepository, paymentService, transactionTemplate, userResolver);
         ReflectionTestUtils.setField(service, "shippingFee", SHIPPING_FEE);
     }
 
