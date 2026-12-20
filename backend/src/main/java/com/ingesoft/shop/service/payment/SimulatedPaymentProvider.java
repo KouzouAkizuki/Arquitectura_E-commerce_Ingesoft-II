@@ -25,6 +25,11 @@ public class SimulatedPaymentProvider implements IPaymentProvider {
     }
 
     @Override
+    public String name() {
+        return "SIMULATED";
+    }
+
+    @Override
     public PaymentResult pay(BigDecimal amount, PaymentData paymentData) {
         String cardDigits = digitsOnly(paymentData.cardNumber());
         if (cardDigits.endsWith(declinedSuffix)) {
