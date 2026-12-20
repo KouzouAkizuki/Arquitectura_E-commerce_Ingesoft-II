@@ -96,6 +96,24 @@ class CheckoutApiTest {
     }
 
     @Test
+    @DisplayName("F4-3: POST /api/checkout con tarjeta malformada responde 400 y no crea orden")
+    void checkout_tarjetaMalformada_responde400() throws Exception {
+        String token = registerAndLogin("Comprador Tarjeta Invalida", nuevoEmail());
+        addToCart(token, TECLADO, 1);
+
+        checkout(token, "1234abc5678")
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.status").value(400))
+            .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+            .andExpect(jsonPath("$.message").isNotEmpty());
+
+        // El payload invalido se rechaza antes de tocar el carrito ni el pago.
+        assertThat(myOrders(token).get("totalElements").asInt()).isEqualTo(0);
+        JsonNode cart = getCart(token);
+        assertThat(cart.get("items")).hasSize(1);
+    }
+
+    @Test
     @DisplayName("R3: POST /api/checkout exitoso responde 201 con orden PAID, stock descontado y carrito vacio")
     void checkout_pagoExitoso_responde201OrdenPaid() throws Exception {
         String token = registerAndLogin("Comprador Exito", nuevoEmail());
