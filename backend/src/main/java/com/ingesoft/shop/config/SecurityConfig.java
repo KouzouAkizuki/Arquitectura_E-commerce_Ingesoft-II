@@ -116,6 +116,7 @@ public class SecurityConfig {
         http.authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.POST, "/api/auth/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/checkout/config").permitAll()
                 .requestMatchers(SWAGGER_PUBLIC_PATHS).permitAll()
                 .requestMatchers(AUTHENTICATED_PATHS).authenticated()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")

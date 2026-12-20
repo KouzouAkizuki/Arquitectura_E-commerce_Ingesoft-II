@@ -1,13 +1,9 @@
 package com.ingesoft.shop.service.impl;
 
-import java.util.Locale;
-import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,6 +13,7 @@ import com.ingesoft.shop.exception.BusinessException;
 import com.ingesoft.shop.exception.ErrorCode;
 import com.ingesoft.shop.repository.ProductRepository;
 import com.ingesoft.shop.service.IProductService;
+import com.ingesoft.shop.service.support.PageableFactory;
 
 /**
  * Implementación de {@link IProductService}
@@ -24,14 +21,15 @@ import com.ingesoft.shop.service.IProductService;
 @Service
 public class ProductServiceImpl implements IProductService {
 
-    private static final Set<String> SORTABLE_FIELDS = Set.of("name", "price", "stock", "updatedAt");
-
     private static final String DEFAULT_SORT_FIELD = "name";
 
     private final ProductRepository productRepository;
 
-    public ProductServiceImpl(ProductRepository productRepository) {
+    private final PageableFactory pageableFactory;
+
+    public ProductServiceImpl(ProductRepository productRepository, PageableFactory pageableFactory) {
         this.productRepository = productRepository;
+        this.pageableFactory = pageableFactory;
     }
 
     @Override
@@ -39,7 +37,7 @@ public class ProductServiceImpl implements IProductService {
     public Page<ProductResponse> list(int page, int size, String search, String sort) {
 
         String normalizedSearch = (search == null || search.isBlank()) ? "" : search.trim();
-        Pageable pageable = toPageable(page, size, sort);
+        Pageable pageable = pageableFactory.of(page, size, sort, DEFAULT_SORT_FIELD);
         return productRepository.findCatalogPage(normalizedSearch, true, pageable)
                 .map(ProductResponse::from);
     }
@@ -54,19 +52,4 @@ public class ProductServiceImpl implements IProductService {
         return ProductResponse.from(product);
     }
 
-    private Pageable toPageable(int page, int size, String sort) {
-        String field = DEFAULT_SORT_FIELD;
-        Sort.Direction direction = Sort.Direction.ASC;
-        if (sort != null && !sort.isBlank()) {
-            String[] parts = sort.trim().split(",");
-            String candidate = parts[0].trim().toLowerCase(Locale.ROOT);
-            if (SORTABLE_FIELDS.contains(candidate)) {
-                field = candidate;
-            }
-            if (parts.length > 1 && "desc".equalsIgnoreCase(parts[1].trim())) {
-                direction = Sort.Direction.DESC;
-            }
-        }
-        return PageRequest.of(page, size, Sort.by(direction, field));
-    }
 }

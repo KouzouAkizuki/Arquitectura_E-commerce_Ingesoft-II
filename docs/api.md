@@ -306,10 +306,21 @@ Controller: [`ProductController.java`](../backend/src/main/java/com/ingesoft/sho
 
 | Parámetro | Tipo | Default | Descripción |
 |-----------|------|---------|-------------|
-| `page` | int | `0` | Índice de página (0-based) |
-| `size` | int | `10` | Elementos por página |
+| `page` | int | `0` | Índice de página (0-based; negativo se normaliza a `0`) |
+| `size` | int | `10` | Elementos por página (se acota a `[1, 100]`) |
 | `search` | string | — | Búsqueda parcial en `name` (insensible a mayúsculas/minúsculas) |
-| `sort` | string | `name` | Formato `campo` o `campo,desc`. Campos válidos: `name`, `price`, `stock`, `updatedAt` |
+| `sort` | string | `name` | Formato `campo`, `campo,desc` o `-campo` (ver nota de ordenación) |
+
+**Nota de ordenación (`sort`):** la paginación/orden se resuelve en una única
+fábrica compartida por catálogo y admin
+([`PageableFactory.java`](../backend/src/main/java/com/ingesoft/shop/service/support/PageableFactory.java)),
+de modo que ambos endpoints aceptan **exactamente el mismo conjunto** de
+campos ordenables: `name`, `price`, `stock`, `createdAt`, `updatedAt`.
+
+- Dirección descendente con sufijo `campo,desc` o prefijo `-campo`
+  (p. ej. `sort=price,desc` o `sort=-price`).
+- Un campo no reconocido (o `sort` vacío) cae al default `name` con orden
+  ascendente: **nunca** se produce un error 500 por un `sort` inválido.
 
 ```bash
 # Todo el catálogo, primera página
@@ -394,11 +405,16 @@ nivel de clase). Un usuario autenticado con rol `USER` recibe
 #### `GET /api/admin/products` — listado completo
 
 Mismos parámetros de consulta que `GET /api/products` (`page`, `size`,
-`search`, `sort`), con dos diferencias:
+`search`, `sort`), con una diferencia:
 
 - **Incluye productos desactivados** (`available = false`): el admin ve el
   inventario completo.
-- El campo de orden acepta además `available`.
+
+El parámetro `sort` acepta exactamente el mismo conjunto de campos que el
+catálogo público (ver la
+[nota de ordenación](#get-apiproducts--listado-paginado) de `GET /api/products`):
+`name`, `price`, `stock`, `createdAt`, `updatedAt`; un campo no reconocido
+cae al default `name`.
 
 ```bash
 # Todo el inventario (activos y desactivados)
@@ -642,7 +658,8 @@ o de otro usuario/carrito)
 
 ### 4.6 Checkout (compra con pago simulado)
 
-Controller: [`CheckoutController.java`](../backend/src/main/java/com/ingesoft/shop/controller/CheckoutController.java)
+Controllers: [`CheckoutController.java`](../backend/src/main/java/com/ingesoft/shop/controller/CheckoutController.java)
+y [`CheckoutConfigController.java`](../backend/src/main/java/com/ingesoft/shop/controller/CheckoutConfigController.java)
 · Servicios: [`CheckoutServiceImpl.java`](../backend/src/main/java/com/ingesoft/shop/service/impl/CheckoutServiceImpl.java) (flujo transaccional)
 y [`PaymentServiceImpl.java`](../backend/src/main/java/com/ingesoft/shop/service/impl/PaymentServiceImpl.java) (persistencia del pago)
 · Proveedor: [`SimulatedPaymentProvider.java`](../backend/src/main/java/com/ingesoft/shop/service/payment/SimulatedPaymentProvider.java)
@@ -759,6 +776,31 @@ quedan persistidos; el `message` incluye el `orderNumber` para el reintento):
 `409 CART_EMPTY` (el carrito no tiene ítems) · `409 INSUFFICIENT_STOCK`
 (entró una compra concurrente y el stock ya no alcanza) ·
 `402 PAYMENT_DECLINED` (la pasarela simulada rechazó la tarjeta)
+
+---
+
+#### `GET /api/checkout/config` — configuración del checkout (tarifa de envío)
+
+**Autenticación: pública** (no requiere token; registrado como `permitAll` en
+[`SecurityConfig.java`](../backend/src/main/java/com/ingesoft/shop/config/SecurityConfig.java)).
+
+Expone la tarifa de envío del checkout como **fuente única** para el frontend
+(evita hardcodear el valor en `CheckoutPage.tsx`): el mismo valor que usa
+`CheckoutServiceImpl` para calcular el `total` de cada orden, configurable vía
+`checkout.shipping-fee` en `application.yml`.
+
+```bash
+curl http://localhost:8080/api/checkout/config
+```
+
+**Respuesta `200 OK`** ([`CheckoutConfigResponse`](../backend/src/main/java/com/ingesoft/shop/dto/response/CheckoutConfigResponse.java)):
+
+```json
+{
+  "shippingFee": 5000.00,
+  "currency": "COP"
+}
+```
 
 ---
 

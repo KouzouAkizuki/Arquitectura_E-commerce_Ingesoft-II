@@ -24,6 +24,12 @@ export interface CheckoutRequest {
   payment: PaymentData;
 }
 
+/** Configuracion publica del checkout (GET /api/checkout/config). */
+export interface CheckoutConfig {
+  shippingFee: number;
+  currency: string;
+}
+
 /** Ítem de una orden; denormaliza nombre y precio (decisión §3). */
 export interface OrderItemResponse {
   productId: string;

@@ -63,6 +63,11 @@ public class CheckoutServiceImpl implements ICheckoutService {
     }
 
     @Override
+    public BigDecimal getShippingFee() {
+        return shippingFee;
+    }
+
+    @Override
     public OrderResponse checkout(String email, CheckoutRequest request) {
         CheckoutOutcome outcome = transactionTemplate.execute(
                 status -> performCheckout(email, request));

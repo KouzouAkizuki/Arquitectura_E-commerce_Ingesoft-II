@@ -1,7 +1,7 @@
-import { useState, type FC, type FormEvent } from 'react';
+import { useEffect, useState, type FC, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 
-import { checkout } from '../api/checkout';
+import { checkout, getCheckoutConfig } from '../api/checkout';
 import { ApiError } from '../api/client';
 import { EmptyState } from '../components/EmptyState';
 import { useAuth } from '../hooks/useAuth';
@@ -9,8 +9,6 @@ import { useCart } from '../hooks/useCart';
 import type { OrderResponse } from '../types/order';
 
 import styles from '../styles/CheckoutPage.module.css';
-
-const SHIPPING_FEE = 5000;
 
 const ADDRESS_MAX = 255;
 const METHOD_MAX = 30;
@@ -113,12 +111,31 @@ export const CheckoutPage: FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [order, setOrder] = useState<OrderResponse | null>(null);
   const [decline, setDecline] = useState<DeclinedPayment | null>(null);
+  const [shippingFee, setShippingFee] = useState<number | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getCheckoutConfig()
+      .then((config) => {
+        if (active) {
+          setShippingFee(config.shippingFee);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setShippingFee(null);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   if (user === null) {
     return null;
   }
 
-  const total = subtotal + SHIPPING_FEE;
+  const total = shippingFee !== null ? subtotal + shippingFee : null;
 
   const setField = (field: keyof CheckoutFormState, value: string): void => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -366,9 +383,9 @@ export const CheckoutPage: FC = () => {
                   Procesando pago…
                 </>
               ) : decline !== null ? (
-                <>Reintentar · Pagar {formatPrice(total)}</>
+                <>Reintentar{total !== null ? ` · Pagar ${formatPrice(total)}` : ''}</>
               ) : (
-                <>Pagar {formatPrice(total)}</>
+                <>{total !== null ? `Pagar ${formatPrice(total)}` : 'Pagar'}</>
               )}
             </button>
 
@@ -398,11 +415,11 @@ export const CheckoutPage: FC = () => {
               </div>
               <div className={styles.summaryRow}>
                 <dt>Envío</dt>
-                <dd>{formatPrice(SHIPPING_FEE)}</dd>
+                <dd>{shippingFee !== null ? formatPrice(shippingFee) : '—'}</dd>
               </div>
               <div className={`${styles.summaryRow} ${styles.summaryTotal}`}>
                 <dt>Total</dt>
-                <dd>{formatPrice(total)}</dd>
+                <dd>{total !== null ? formatPrice(total) : '—'}</dd>
               </div>
             </dl>
           </aside>

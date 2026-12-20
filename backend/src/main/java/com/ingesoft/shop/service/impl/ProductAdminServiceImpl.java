@@ -1,13 +1,9 @@
 package com.ingesoft.shop.service.impl;
 
-import java.util.Locale;
-import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +15,7 @@ import com.ingesoft.shop.exception.BusinessException;
 import com.ingesoft.shop.exception.ErrorCode;
 import com.ingesoft.shop.repository.ProductRepository;
 import com.ingesoft.shop.service.IProductAdminService;
+import com.ingesoft.shop.service.support.PageableFactory;
 
 /**
  * Implementación de {@link IProductAdminService}
@@ -26,14 +23,15 @@ import com.ingesoft.shop.service.IProductAdminService;
 @Service
 public class ProductAdminServiceImpl implements IProductAdminService {
 
-    private static final Set<String> SORTABLE_FIELDS = Set.of("name", "price", "stock", "available", "updatedAt");
-
     private static final String DEFAULT_SORT_FIELD = "name";
 
     private final ProductRepository productRepository;
 
-    public ProductAdminServiceImpl(ProductRepository productRepository) {
+    private final PageableFactory pageableFactory;
+
+    public ProductAdminServiceImpl(ProductRepository productRepository, PageableFactory pageableFactory) {
         this.productRepository = productRepository;
+        this.pageableFactory = pageableFactory;
     }
 
     @Override
@@ -41,7 +39,7 @@ public class ProductAdminServiceImpl implements IProductAdminService {
     public Page<ProductResponse> listAll(int page, int size, String search, String sort) {
 
         String normalizedSearch = (search == null || search.isBlank()) ? "" : search.trim();
-        Pageable pageable = toPageable(page, size, sort);
+        Pageable pageable = pageableFactory.of(page, size, sort, DEFAULT_SORT_FIELD);
         return productRepository.findCatalogPage(normalizedSearch, false, pageable)
                 .map(ProductResponse::from);
     }
@@ -49,7 +47,6 @@ public class ProductAdminServiceImpl implements IProductAdminService {
     @Override
     @Transactional
     public ProductResponse create(ProductRequest request) {
-        validate(request);
         Product product = new Product(request.name(), request.description(),
                 request.price(), request.stock(), request.imageUrl());
         return ProductResponse.from(productRepository.save(product));
@@ -58,7 +55,6 @@ public class ProductAdminServiceImpl implements IProductAdminService {
     @Override
     @Transactional
     public ProductResponse update(UUID id, ProductRequest request) {
-        validate(request);
         Product product = findProduct(id);
         product.setName(request.name());
         product.setDescription(request.description());
@@ -79,34 +75,9 @@ public class ProductAdminServiceImpl implements IProductAdminService {
     @Override
     @Transactional
     public ProductResponse adjustStock(UUID id, AdjustStockRequest request) {
-        validate(request);
         Product product = findProduct(id);
         product.setStock(request.stock());
         return ProductResponse.from(productRepository.save(product));
-    }
-
-    private void validate(ProductRequest request) {
-        if (request.name() == null || request.name().isBlank()) {
-            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "El nombre es obligatorio");
-        }
-        if (request.description() == null || request.description().isBlank()) {
-            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "La descripción es obligatoria");
-        }
-        if (request.price() == null || request.price().signum() <= 0) {
-            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "El precio debe ser mayor que cero");
-        }
-        if (request.stock() == null || request.stock() < 0) {
-            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "El stock no puede ser negativo");
-        }
-    }
-
-    private void validate(AdjustStockRequest request) {
-        if (request.stock() == null) {
-            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "El stock es obligatorio");
-        }
-        if (request.stock() < 0) {
-            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "El stock no puede ser negativo");
-        }
     }
 
     private Product findProduct(UUID id) {
@@ -115,19 +86,4 @@ public class ProductAdminServiceImpl implements IProductAdminService {
                         "El producto " + id + " no existe"));
     }
 
-    private Pageable toPageable(int page, int size, String sort) {
-        String field = DEFAULT_SORT_FIELD;
-        Sort.Direction direction = Sort.Direction.ASC;
-        if (sort != null && !sort.isBlank()) {
-            String[] parts = sort.trim().split(",");
-            String candidate = parts[0].trim().toLowerCase(Locale.ROOT);
-            if (SORTABLE_FIELDS.contains(candidate)) {
-                field = candidate;
-            }
-            if (parts.length > 1 && "desc".equalsIgnoreCase(parts[1].trim())) {
-                direction = Sort.Direction.DESC;
-            }
-        }
-        return PageRequest.of(page, size, Sort.by(direction, field));
-    }
 }
