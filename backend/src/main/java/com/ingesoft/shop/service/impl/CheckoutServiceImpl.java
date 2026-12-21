@@ -1,7 +1,10 @@
 package com.ingesoft.shop.service.impl;
 
 import java.math.BigDecimal;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -77,14 +80,18 @@ public class CheckoutServiceImpl implements ICheckoutService {
         if (outcome.isDeclined()) {
             String message = "El pago fue rechazado. La orden " + outcome.declinedOrderNumber()
                     + " quedó PENDING; reintente el pago con ese número de orden.";
-            throw new BusinessException(ErrorCode.PAYMENT_DECLINED, message);
+            throw new BusinessException(ErrorCode.PAYMENT_DECLINED, message,
+                    outcome.declinedOrderNumber());
         }
         return outcome.orderResponse();
     }
 
     private CheckoutOutcome performCheckout(String email, CheckoutRequest request) {
         User user = userResolver.getByEmail(email);
-        Cart cart = findOrCreateCart(user);
+
+        Cart cart = cartRepository.findByUserIdForUpdate(user.getId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.CART_EMPTY,
+                        "El carrito está vacío; agregue productos antes de finalizar la compra"));
 
         List<CartItem> lockedItems = cartItemRepository.findByCartIdForUpdate(cart.getId());
 
@@ -93,8 +100,12 @@ public class CheckoutServiceImpl implements ICheckoutService {
                     "El carrito está vacío; agregue productos antes de finalizar la compra");
         }
 
+        List<CartItem> itemsByProductId = lockedItems.stream()
+                .sorted(Comparator.comparing(item -> item.getProduct().getId()))
+                .toList();
+
         BigDecimal subtotal = BigDecimal.ZERO;
-        for (CartItem item : lockedItems) {
+        for (CartItem item : itemsByProductId) {
             Product product = productRepository.findByIdForUpdate(item.getProduct().getId());
             if (product == null) {
                 throw new BusinessException(ErrorCode.PRODUCT_NOT_FOUND,
@@ -112,7 +123,7 @@ public class CheckoutServiceImpl implements ICheckoutService {
 
         Order order = new Order(user, newOrderNumber(), OrderStatus.PENDING,
                 subtotal, shippingFee, total, request.shippingAddress());
-        for (CartItem item : lockedItems) {
+        for (CartItem item : itemsByProductId) {
             Product product = item.getProduct();
             order.addItem(new OrderItem(order, product, product.getName(),
                     item.getUnitPrice(), item.getQuantity()));
@@ -122,12 +133,16 @@ public class CheckoutServiceImpl implements ICheckoutService {
         PaymentResult result = paymentService.process(savedOrder.getId(),
                 savedOrder.getTotal(), request.payment());
         if (result.isConfirmed()) {
-            for (CartItem item : lockedItems) {
-                Product product = item.getProduct();
-                product.setStock(product.getStock() - item.getQuantity());
+            Map<UUID, Integer> quantityByProduct = new LinkedHashMap<>();
+            for (CartItem item : itemsByProductId) {
+                quantityByProduct.merge(item.getProduct().getId(), item.getQuantity(), Integer::sum);
+            }
+            for (Map.Entry<UUID, Integer> entry : quantityByProduct.entrySet()) {
+                Product product = productRepository.findByIdForUpdate(entry.getKey());
+                product.setStock(product.getStock() - entry.getValue());
             }
             savedOrder.changeStatus(OrderStatus.PAID);
-            for (CartItem item : lockedItems) {
+            for (CartItem item : itemsByProductId) {
                 cart.removeItem(item);
             }
             return CheckoutOutcome.confirmed(OrderResponse.from(savedOrder));
@@ -138,11 +153,6 @@ public class CheckoutServiceImpl implements ICheckoutService {
 
     private String newOrderNumber() {
         return "ORD-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-    }
-
-    private Cart findOrCreateCart(User user) {
-        return cartRepository.findByUserId(user.getId())
-                .orElseGet(() -> cartRepository.save(new Cart(user)));
     }
 
     private record CheckoutOutcome(OrderResponse orderResponse, String declinedOrderNumber) {

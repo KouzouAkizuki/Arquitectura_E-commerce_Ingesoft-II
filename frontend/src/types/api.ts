@@ -8,6 +8,7 @@ export interface ApiError {
   message: string;
   /** Instante ISO-8601 en que se generó el error. */
   timestamp: string;
+  declinedOrderNumber?: string;
 }
 
 /** Códigos de negocio del backend (exception/ErrorCode.java). */

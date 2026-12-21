@@ -15,6 +15,7 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly timestamp: string;
+  readonly declinedOrderNumber?: string;
 
   constructor(shape: ApiErrorShape) {
     super(shape.message);
@@ -22,6 +23,7 @@ export class ApiError extends Error {
     this.status = shape.status;
     this.code = shape.code;
     this.timestamp = shape.timestamp;
+    this.declinedOrderNumber = shape.declinedOrderNumber;
   }
 }
 

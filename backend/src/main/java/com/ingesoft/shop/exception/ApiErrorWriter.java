@@ -1,6 +1,7 @@
 package com.ingesoft.shop.exception;
 
 import java.io.IOException;
+import java.time.Instant;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -25,9 +26,16 @@ public class ApiErrorWriter {
 
     public void write(HttpServletResponse response, HttpStatus status,
             ErrorCode errorCode, String message) throws IOException {
+        write(response, status, errorCode, message, null);
+    }
+
+    public void write(HttpServletResponse response, HttpStatus status,
+            ErrorCode errorCode, String message, String declinedOrderNumber) throws IOException {
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
-        objectMapper.writeValue(response.getWriter(), ApiError.of(errorCode, message));
+        objectMapper.writeValue(response.getWriter(),
+                new ApiError(status.value(), errorCode.name(), message,
+                        Instant.now().toString(), declinedOrderNumber));
     }
 }

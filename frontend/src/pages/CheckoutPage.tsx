@@ -169,7 +169,12 @@ export const CheckoutPage: FC = () => {
           ? err.message
           : 'Ocurrió un error inesperado. Inténtelo de nuevo.';
       if (err instanceof ApiError && err.code === 'PAYMENT_DECLINED') {
-        setDecline({ message, orderNumber: extractDeclinedOrderNumber(message) });
+        // F5-2: el numero de orden llega estructurado en el body del error;
+        // el regex queda solo como fallback para backends sin el campo.
+        setDecline({
+          message,
+          orderNumber: err.declinedOrderNumber ?? extractDeclinedOrderNumber(message),
+        });
       } else {
         setServerError(message);
       }

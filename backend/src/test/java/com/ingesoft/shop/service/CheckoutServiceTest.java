@@ -109,7 +109,7 @@ class CheckoutServiceTest {
     void checkout_stockInsuficiente_lanzaConflictoYNoPersiste() {
         CartItem item = addCartItem(5, new BigDecimal("120.00"));
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
-        when(cartRepository.findByUserId(any())).thenReturn(Optional.of(cart));
+        when(cartRepository.findByUserIdForUpdate(any())).thenReturn(Optional.of(cart));
         when(cartItemRepository.findByCartIdForUpdate(any())).thenReturn(List.of(item));
         when(productRepository.findByIdForUpdate(any())).thenReturn(product);
         stubTransactionCallback();
@@ -132,7 +132,7 @@ class CheckoutServiceTest {
     void checkout_pagoRechazado_dejaOrdenPendingSinDescontarStock() {
         CartItem item = addCartItem(2, new BigDecimal("120.00"));
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
-        when(cartRepository.findByUserId(any())).thenReturn(Optional.of(cart));
+        when(cartRepository.findByUserIdForUpdate(any())).thenReturn(Optional.of(cart));
         when(cartItemRepository.findByCartIdForUpdate(any())).thenReturn(List.of(item));
         when(productRepository.findByIdForUpdate(any())).thenReturn(product);
         when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -154,6 +154,7 @@ class CheckoutServiceTest {
         assertThat(saved.getStatus()).isEqualTo(OrderStatus.PENDING);
         assertThat(saved.getOrderNumber()).startsWith("ORD-");
         assertThat(ex.getMessage()).contains(saved.getOrderNumber());
+        assertThat(ex.getDeclinedOrderNumber()).isEqualTo(saved.getOrderNumber());
         assertThat(saved.getTotal()).isEqualByComparingTo("5240.00");
         assertThat(product.getStock()).isEqualTo(3);
         assertThat(cart.getItems()).hasSize(1);
@@ -168,7 +169,7 @@ class CheckoutServiceTest {
     void checkout_pagoExitoso_descuentaStockPagaOrdenYVaciaCarrito() {
         CartItem item = addCartItem(2, new BigDecimal("120.00"));
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
-        when(cartRepository.findByUserId(any())).thenReturn(Optional.of(cart));
+        when(cartRepository.findByUserIdForUpdate(any())).thenReturn(Optional.of(cart));
         when(cartItemRepository.findByCartIdForUpdate(any())).thenReturn(List.of(item));
         when(productRepository.findByIdForUpdate(any())).thenReturn(product);
         when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -203,7 +204,7 @@ class CheckoutServiceTest {
     @DisplayName("R4: carrito vacio lanza 409 CART_EMPTY sin validar stock ni procesar pagos")
     void checkout_carritoVacio_lanzaCartEmpty() {
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
-        when(cartRepository.findByUserId(any())).thenReturn(Optional.of(cart));
+        when(cartRepository.findByUserIdForUpdate(any())).thenReturn(Optional.of(cart));
         when(cartItemRepository.findByCartIdForUpdate(any())).thenReturn(List.of());
         stubTransactionCallback();
         CheckoutRequest request = new CheckoutRequest("Calle 1 # 2-3", PAYMENT_DATA);

@@ -57,4 +57,14 @@ public class OrderServiceImpl implements IOrderService {
         Payment payment = paymentRepository.findByOrderId(id).orElse(null);
         return OrderDetailResponse.from(order, payment);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public OrderResponse myOrderDetailByNumber(String email, String orderNumber) {
+        User user = userResolver.getByEmail(email);
+        Order order = orderRepository.findByOrderNumberAndUserId(orderNumber, user.getId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND,
+                        "La orden " + orderNumber + " no existe o no es tuya"));
+        return OrderResponse.from(order);
+    }
 }

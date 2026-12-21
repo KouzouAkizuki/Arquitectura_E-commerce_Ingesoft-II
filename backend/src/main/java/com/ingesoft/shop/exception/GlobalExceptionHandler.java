@@ -38,11 +38,12 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Errores de negocio: el estado HTTP lo define el codigo
+     * Errores de negocio: el estado HTTP lo define el codigo.
      */
     @ExceptionHandler(BusinessException.class)
     public void handleBusinessException(BusinessException ex, HttpServletResponse response) throws IOException {
-        apiErrorWriter.write(response, ex.getErrorCode().getStatus(), ex.getErrorCode(), ex.getMessage());
+        apiErrorWriter.write(response, ex.getErrorCode().getStatus(), ex.getErrorCode(), ex.getMessage(),
+                ex.getDeclinedOrderNumber());
     }
 
     /**

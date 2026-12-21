@@ -39,4 +39,10 @@ public class OrderController {
             @PathVariable UUID id) {
         return orderService.myOrderDetail(authentication.getName(), id);
     }
+
+    @GetMapping("/number/{orderNumber}")
+    public OrderResponse myOrderDetailByNumber(Authentication authentication,
+            @PathVariable String orderNumber) {
+        return orderService.myOrderDetailByNumber(authentication.getName(), orderNumber);
+    }
 }
