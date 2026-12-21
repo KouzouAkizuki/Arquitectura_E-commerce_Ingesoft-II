@@ -2,6 +2,7 @@ package com.ingesoft.shop.security;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -53,17 +54,13 @@ public class JwtTokenProvider {
                 .compact();
     }
 
-    public boolean validateToken(String jwt) {
-        try {
-            parseClaims(jwt);
-            return true;
-        } catch (JwtException | IllegalArgumentException ex) {
-            return false;
-        }
-    }
 
-    public String extractEmail(String jwt) {
-        return parseClaims(jwt).getSubject();
+    public Optional<Claims> parseAndValidate(String jwt) {
+        try {
+            return Optional.of(parseClaims(jwt));
+        } catch (JwtException | IllegalArgumentException ex) {
+            return Optional.empty();
+        }
     }
 
     private Claims parseClaims(String jwt) {

@@ -51,7 +51,7 @@ public class OrderAdminServiceImpl implements IOrderAdminService {
     @Override
     @Transactional(readOnly = true)
     public OrderDetailResponse detail(UUID id) {
-        Order order = findOrder(id);
+        Order order = findOrderWithItems(id);
         Payment payment = paymentRepository.findByOrderId(id).orElse(null);
         return OrderDetailResponse.from(order, payment);
     }
@@ -59,7 +59,7 @@ public class OrderAdminServiceImpl implements IOrderAdminService {
     @Override
     @Transactional
     public OrderDetailResponse updateStatus(UUID id, UpdateOrderStatusRequest request) {
-        Order order = findOrder(id);
+        Order order = findOrderWithItems(id);
         OrderStatus current = order.getStatus();
         OrderStatus newStatus = request.status();
         validateTransition(current, newStatus);
@@ -99,8 +99,9 @@ public class OrderAdminServiceImpl implements IOrderAdminService {
         product.setStock(product.getStock() + item.getQuantity());
     }
 
-    private Order findOrder(UUID id) {
-        return orderRepository.findById(id)
+
+    private Order findOrderWithItems(UUID id) {
+        return orderRepository.findWithItemsById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND,
                         "La orden " + id + " no existe"));
     }

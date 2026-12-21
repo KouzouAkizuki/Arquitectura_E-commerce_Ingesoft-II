@@ -2,6 +2,8 @@ package com.ingesoft.shop.security;
 
 import java.io.IOException;
 
+import io.jsonwebtoken.Claims;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -61,15 +63,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         return null;
     }
 
-    /**
-     * Autentica la peticion con el token
-     */
-    private void authenticate(HttpServletRequest request, String token) {
-        if (!jwtTokenProvider.validateToken(token)) {
-            LOGGER.debug("Token JWT invalido o expirado; la peticion continua sin autenticar.");
-            return;
-        }
-        String email = jwtTokenProvider.extractEmail(token);
+    private void authenticateWithClaims(HttpServletRequest request, Claims claims) {
+        String email = claims.getSubject();
         UserDetails userDetails;
         try {
             userDetails = userDetailsService.loadUserByUsername(email);

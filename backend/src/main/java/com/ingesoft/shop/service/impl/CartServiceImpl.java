@@ -54,9 +54,9 @@ public class CartServiceImpl implements ICartService {
         Cart cart = findOrCreateCart(email);
         Product product = findAvailableProduct(request.productId());
 
-        CartItem existing = cart.getItems().stream()
-                .filter(item -> item.getProduct().getId().equals(product.getId()))
-                .findFirst()
+
+        CartItem existing = cartItemRepository
+                .findByCartIdAndProductId(cart.getId(), product.getId())
                 .orElse(null);
 
         int newQuantity = (existing != null ? existing.getQuantity() : 0) + request.quantity();
