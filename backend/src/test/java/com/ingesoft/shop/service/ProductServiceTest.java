@@ -93,14 +93,14 @@ class ProductServiceTest {
 
     @Test
     @DisplayName("el listado admin incluye desactivados (onlyAvailable=false)")
-    void listAll_listadoAdmin_incluyeDesactivados() {
+    void list_listadoAdmin_incluyeDesactivados() {
         Product desactivado = new Product("Laptop", "Laptop 15\"",
                 new BigDecimal("3500000.00"), 3, null);
         desactivado.setAvailable(false);
         when(productRepository.findCatalogPage(anyString(), anyBoolean(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(desactivado)));
 
-        Page<ProductResponse> page = adminService.listAll(0, 20, null, null);
+        Page<ProductResponse> page = adminService.list(0, 20, null, null);
 
         verify(productRepository).findCatalogPage(eq(""), eq(false),
                 eq(PageRequest.of(0, 20, Sort.by(Sort.Direction.ASC, "name"))));
@@ -154,7 +154,7 @@ class ProductServiceTest {
                 .thenReturn(Page.empty());
 
         publicService.list(0, 10, null, "price");
-        adminService.listAll(0, 10, null, "price");
+        adminService.list(0, 10, null, "price");
 
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
         verify(productRepository, times(2)).findCatalogPage(anyString(), anyBoolean(), captor.capture());

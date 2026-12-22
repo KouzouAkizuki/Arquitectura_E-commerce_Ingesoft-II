@@ -39,12 +39,12 @@ public class AdminProductController {
     }
 
     @GetMapping
-    public Page<ProductResponse> listAll(
+    public Page<ProductResponse> list(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String sort) {
-        return productAdminService.listAll(page, size, search, sort);
+        return productAdminService.list(page, size, search, sort);
     }
 
     @PostMapping

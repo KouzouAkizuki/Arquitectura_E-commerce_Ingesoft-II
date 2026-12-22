@@ -136,7 +136,7 @@ Estado actual de [`ErrorCode.java`](../backend/src/main/java/com/ingesoft/shop/e
 | `UNAUTHORIZED` | 401 | Token ausente, inválido o expirado |
 | `FORBIDDEN` | 403 | Rol insuficiente para la ruta |
 | `VALIDATION_ERROR` | 400 | Validación de entrada fallida (Bean Validation / parámetros) |
-| `NOT_FOUND` | 404 | Ruta no existe, usuario inexistente, o ítem de carrito inexistente / ajeno al carrito del usuario |
+| `NOT_FOUND` | 404 | Ruta no existe, usuario inexistente, o ítem de carrito inexistente / ajeno al carrito del usuario. **Nota sobre la sobrecarga:** este código se documenta como «la ruta no existe», pero también lo emite [`CartServiceImpl`](../backend/src/main/java/com/ingesoft/shop/service/impl/CartServiceImpl.java) cuando el ítem del carrito no pertenece al carrito del usuario (mismo 404, mensaje específico). Se conserva un solo código a propósito: separarlos cambiaría el contrato de API sin beneficio para los clientes; la división solo se planteará en una versión de API que la justifique |
 | `ORDER_NOT_FOUND` | 404 | Orden inexistente, o orden ajena al usuario del token al consultar sus órdenes (se responde igual para no revelar existencias) |
 | `ORDER_STATUS_INVALID` | 409 | Transición de estado de orden no permitida por la máquina de estados (ver [4.8](#48-orders-gestión-admin)) |
 | `METHOD_NOT_ALLOWED` | 405 | Método HTTP no permitido sobre la ruta |

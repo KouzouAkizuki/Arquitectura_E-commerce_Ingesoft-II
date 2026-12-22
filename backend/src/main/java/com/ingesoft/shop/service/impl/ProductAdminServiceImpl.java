@@ -36,7 +36,7 @@ public class ProductAdminServiceImpl implements IProductAdminService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<ProductResponse> listAll(int page, int size, String search, String sort) {
+    public Page<ProductResponse> list(int page, int size, String search, String sort) {
 
         String normalizedSearch = (search == null || search.isBlank()) ? "" : search.trim();
         Pageable pageable = pageableFactory.of(page, size, sort, DEFAULT_SORT_FIELD);
