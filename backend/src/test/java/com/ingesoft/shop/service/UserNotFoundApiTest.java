@@ -27,7 +27,7 @@ class UserNotFoundApiTest {
     private MockMvc mockMvc;
 
     @Test
-    @DisplayName("F2-3: GET /api/cart con usuario inexistente responde 404 USER_NOT_FOUND")
+    @DisplayName("GET /api/cart con usuario inexistente responde 404 USER_NOT_FOUND")
     void cart_usuarioEliminado_responde404UserNotFound() throws Exception {
         String email = "fantasma-" + UUID.randomUUID() + "@demo.com";
 
@@ -41,7 +41,7 @@ class UserNotFoundApiTest {
     }
 
     @Test
-    @DisplayName("F2-3: GET /api/orders/mine con usuario inexistente responde 404 USER_NOT_FOUND")
+    @DisplayName("GET /api/orders/mine con usuario inexistente responde 404 USER_NOT_FOUND")
     void orders_usuarioEliminado_responde404UserNotFound() throws Exception {
         String email = "fantasma-" + UUID.randomUUID() + "@demo.com";
 

@@ -16,7 +16,7 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
 /**
- * Entidad de usuario de la plataforma (R1).
+ * Entidad de usuario de la plataforma.
  */
 @Entity
 @Table(name = "users")

@@ -58,7 +58,7 @@ class AuthServiceTest {
     }
 
     @Test
-    @DisplayName("R1: registrar con email ya existente lanza 409 EMAIL_ALREADY_REGISTERED")
+    @DisplayName("registrar con email ya existente lanza 409 EMAIL_ALREADY_REGISTERED")
     void register_emailRepetido_lanzaConflicto() {
         // Arrangement: el email ya está registrado en la base de datos
         when(userRepository.existsByEmail(EMAIL)).thenReturn(true);
@@ -74,7 +74,7 @@ class AuthServiceTest {
     }
 
     @Test
-    @DisplayName("R1: registrar hashea la contraseña y asigna rol USER por defecto")
+    @DisplayName("registrar hashea la contraseña y asigna rol USER por defecto")
     void register_contradenaCorrecta_hashLaContraseñaYRolaUsuarioPorDefecto() {
         when(userRepository.existsByEmail("nuevo@demo.com")).thenReturn(false);
         when(passwordEncoder.encode(PASSWORD)).thenReturn(BCRYPT_HASH);
@@ -92,7 +92,7 @@ class AuthServiceTest {
     }
 
     @Test
-    @DisplayName("R1: login con contraseña incorrecta lanza 401 INVALID_CREDENTIALS")
+    @DisplayName("login con contraseña incorrecta lanza 401 INVALID_CREDENTIALS")
     void login_contraseñaIncorrecta_lanzaCredencialesInválidas() {
         User user = new User("Ana", EMAIL, BCRYPT_HASH, Role.USER);
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
@@ -108,7 +108,7 @@ class AuthServiceTest {
     }
 
     @Test
-    @DisplayName("R1: login con email inexistente lanza 401 INVALID_CREDENTIALS")
+    @DisplayName("login con email inexistente lanza 401 INVALID_CREDENTIALS")
     void login_emailInexistente_lanzaCredencialesInválidas() {
         when(userRepository.findByEmail("nadie@demo.com")).thenReturn(Optional.empty());
         LoginRequest request = new LoginRequest("nadie@demo.com", PASSWORD);
@@ -122,7 +122,7 @@ class AuthServiceTest {
     }
 
     @Test
-    @DisplayName("R1: login correcto emite el JWT y el perfil del usuario")
+    @DisplayName("login correcto emite el JWT y el perfil del usuario")
     void login_correcto_emiteTokenYPerfil() {
         User user = new User("Ana", EMAIL, BCRYPT_HASH, Role.USER);
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
@@ -139,7 +139,7 @@ class AuthServiceTest {
     }
 
     @Test
-    @DisplayName("F7-1: me() devuelve el perfil resuelto por email")
+    @DisplayName("me() devuelve el perfil resuelto por email")
     void me_emailExistente_devuelvePerfil() {
         User user = new User("Ana", EMAIL, BCRYPT_HASH, Role.USER);
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
@@ -151,7 +151,7 @@ class AuthServiceTest {
     }
 
     @Test
-    @DisplayName("F7-1: updateProfile con email nuevo que ya existe lanza EMAIL_ALREADY_REGISTERED")
+    @DisplayName("updateProfile con email nuevo que ya existe lanza EMAIL_ALREADY_REGISTERED")
     void updateProfile_emailNuevoYaRegistrado_lanzaConflicto() {
         User user = new User("Ana", EMAIL, BCRYPT_HASH, Role.USER);
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
@@ -166,7 +166,7 @@ class AuthServiceTest {
     }
 
     @Test
-    @DisplayName("F7-1: updateProfile con password nueva rehashea la contrasena")
+    @DisplayName("updateProfile con password nueva rehashea la contrasena")
     void updateProfile_passwordNueva_rehasheaContrasena() {
         User user = new User("Ana", EMAIL, BCRYPT_HASH, Role.USER);
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
@@ -181,7 +181,7 @@ class AuthServiceTest {
     }
 
     @Test
-    @DisplayName("F7-1: updateProfile con password en blanco conserva el hash anterior")
+    @DisplayName("updateProfile con password en blanco conserva el hash anterior")
     void updateProfile_passwordEnBlanco_conservaHashAnterior() {
         User user = new User("Ana", EMAIL, BCRYPT_HASH, Role.USER);
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));

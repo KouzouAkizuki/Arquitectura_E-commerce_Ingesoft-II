@@ -31,7 +31,7 @@ class CheckoutConfigApiTest {
     private ObjectMapper objectMapper;
 
     @Test
-    @DisplayName("F3-3: GET /api/checkout/config responde 200 con shippingFee y currency sin token")
+    @DisplayName("GET /api/checkout/config responde 200 con shippingFee y currency sin token")
     void getConfig_sinAutenticacion_responde200ConConfig() throws Exception {
         String body = mockMvc.perform(get("/api/checkout/config"))
             .andExpect(status().isOk())

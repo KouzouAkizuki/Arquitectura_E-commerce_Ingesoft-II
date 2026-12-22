@@ -60,7 +60,7 @@ class OrderAdminServiceConcurrencyTest {
     private OrderRepository orderRepository;
 
     @RepeatedTest(REPS)
-    @DisplayName("O-3: checkout concurrente con cancelacion deja el stock final coherente (sin lost update)")
+    @DisplayName("checkout concurrente con cancelacion deja el stock final coherente (sin lost update)")
     void checkoutConcurrente_conCancelacion_stockFinalCoherente() throws Exception {
         Fixture fixture = prepararFixture(3);
 
@@ -95,7 +95,7 @@ class OrderAdminServiceConcurrencyTest {
     }
 
     @Test
-    @DisplayName("O-3: la restauracion de stock ocurre una sola vez por item de la orden cancelada")
+    @DisplayName("la restauracion de stock ocurre una sola vez por item de la orden cancelada")
     void cancelacionRestauraStockUnaSolaVez() {
         Fixture fixture = prepararFixture(5);
 

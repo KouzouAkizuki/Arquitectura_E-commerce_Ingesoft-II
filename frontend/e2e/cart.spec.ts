@@ -8,7 +8,7 @@ import {
   vaciarCarritoPorApi,
 } from './helpers';
 
-test.describe('F7-6 · Carrito: agregar, cantidad, eliminar y badge', () => {
+test.describe('Carrito: agregar, cantidad, eliminar y badge', () => {
   test.beforeEach(async ({ page }) => {
     await loginComo(page, CREDENCIALES_USUARIO.email, CREDENCIALES_USUARIO.password);
     await vaciarCarritoPorApi(page);

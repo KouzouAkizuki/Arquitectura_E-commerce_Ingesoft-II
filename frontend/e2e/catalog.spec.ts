@@ -7,7 +7,7 @@ import {
   tarjetaProducto,
 } from './helpers';
 
-test.describe('F7-6 · Catálogo: listado, búsqueda, paginación y detalle', () => {
+test.describe('Catálogo: listado, búsqueda, paginación y detalle', () => {
   test('muestra el listado inicial del seed (8 productos) y el badge de stock', async ({
     page,
   }) => {

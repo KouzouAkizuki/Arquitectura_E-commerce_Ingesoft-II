@@ -10,7 +10,7 @@ import {
   vaciarCarritoPorApi,
 } from './helpers';
 
-test.describe('F7-6 · Checkout rechazado (402) y cambio de estado por admin', () => {
+test.describe('Checkout rechazado (402) y cambio de estado por admin', () => {
   test('pago rechazado muestra ORD-… estructurado y el admin cancela la orden PENDING', async ({
     page,
     browser,

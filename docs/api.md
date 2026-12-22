@@ -4,7 +4,7 @@
 **Formato:** JSON (UTF-8) · **Autenticación:** `Authorization: Bearer <token>`
 **Swagger UI (interactivo):** <http://localhost:8080/swagger-ui.html>
 
-> **Cómo leer esta guía:** cada endpoint de [`arquitectura.md` §5](arquitectura.md) está
+> **Cómo leer esta guía:** cada endpoint de la [sección 5 de arquitectura.md](arquitectura.md) está
 > documentado con su `curl` real y su respuesta de éxito. Los tres errores típicos que pide
 > la prueba técnica — **409** (conflicto de stock/estado), **402** (pago rechazado) y
 > **403** (rol insuficiente) — se demuestran con `curl` y cuerpo de respuesta en la
@@ -113,7 +113,7 @@ generado por [`GlobalExceptionHandler.java`](../backend/src/main/java/com/ingeso
 | 401 | No autenticado | Login con credenciales inválidas; token ausente/inválido/expirado en ruta protegida |
 | 402 | Pago requerido | La pasarela simulada rechazó el pago (`PAYMENT_DECLINED`); la orden queda `PENDING` para reintentar |
 | 403 | No autorizado | Usuario sin el rol requerido sobre la ruta |
-| 404 | No encontrado | Ruta inexistente (`NOT_FOUND`, activo desde F4-1 con `throw-exception-if-no-handler-found`); usuario inexistente; producto inexistente o desactivado; ítem de carrito ajeno; orden inexistente o ajena |
+| 404 | No encontrado | Ruta inexistente (`NOT_FOUND`, activo con la configuración `throw-exception-if-no-handler-found`); usuario inexistente; producto inexistente o desactivado; ítem de carrito ajeno; orden inexistente o ajena |
 | 405 | Método no permitido | Método HTTP no soportado sobre la ruta (`METHOD_NOT_ALLOWED`) |
 | 409 | Conflicto | Email ya registrado; carrito vacío al hacer checkout; stock insuficiente; transición de estado de orden no permitida |
 | 500 | Error interno | Fallo no controlado (última línea de defensa; el detalle solo va a log) |
@@ -153,7 +153,7 @@ Controller: [`AuthController.java`](../backend/src/main/java/com/ingesoft/shop/c
 
 #### `POST /api/auth/register` — crear cuenta
 
-Crea un usuario con rol `USER` (el rol nunca se acepta del cliente, R1). La
+Crea un usuario con rol `USER` (el rol nunca se acepta del cliente). La
 contraseña se almacena como hash BCrypt; nunca viaja ni se expone en
 respuestas. **Acceso: público.**
 
@@ -1070,7 +1070,7 @@ curl http://localhost:8080/v3/api-docs
 
 Los tres errores que la prueba técnica pide demostrar, con el `curl` que los
 produce y la respuesta real del backend (formato
-[§2](#2-formato-de-respuesta-de-error)).
+[sección 2](#2-formato-de-respuesta-de-error)).
 
 ### 5.1 409: stock insuficiente
 
@@ -1220,8 +1220,8 @@ curl http://localhost:8080/api/orders/mine/00000000-0000-0000-0000-000000000001 
 
 ## 6. Referencias
 
-- Contrato de endpoints y diseño completo: [`arquitectura.md`](arquitectura.md) §5
-- Flujo transaccional del checkout: [`arquitectura.md`](arquitectura.md) §6
+- Contrato de endpoints y diseño completo: [sección 5 de arquitectura.md](arquitectura.md)
+- Flujo transaccional del checkout: [sección 6 de arquitectura.md](arquitectura.md)
 - Decisiones relacionadas (JWT, pago simulado, soft delete, carrito): [`decisiones-adr.md`](decisiones-adr.md)
 - Documentación interactiva: Swagger UI en <http://localhost:8080/swagger-ui.html>
 - Credenciales demo del seed: [`V2__seed.sql`](../backend/src/main/resources/db/migration/V2__seed.sql)

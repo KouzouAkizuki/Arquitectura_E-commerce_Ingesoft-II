@@ -71,7 +71,7 @@ class ApiErrorContractTest {
 
 
     @Test
-    @DisplayName("F4-2: 401 sin token responde ApiError con la estructura completa")
+    @DisplayName("401 sin token responde ApiError con la estructura completa")
     void sinToken_401EstructuraApiError() throws Exception {
         MvcResult result = mockMvc.perform(get("/api/cart"))
             .andExpect(status().isUnauthorized())
@@ -85,7 +85,7 @@ class ApiErrorContractTest {
     }
 
     @Test
-    @DisplayName("F4-2: 401 con token invalido responde el mismo ApiError que sin token")
+    @DisplayName("401 con token invalido responde el mismo ApiError que sin token")
     void tokenInvalido_401MismoCuerpoQueSinToken() throws Exception {
         MvcResult result = mockMvc.perform(get("/api/cart")
                 .header("Authorization", "Bearer token-invalido"))
@@ -97,7 +97,7 @@ class ApiErrorContractTest {
     }
 
     @Test
-    @DisplayName("F4-2: 403 con rol insuficiente responde ApiError con la estructura completa")
+    @DisplayName("403 con rol insuficiente responde ApiError con la estructura completa")
     void rolInsuficiente_403EstructuraApiError() throws Exception {
         String userToken = login("user@demo.com", "User123!");
 
@@ -114,7 +114,7 @@ class ApiErrorContractTest {
     }
 
     @Test
-    @DisplayName("F4-2: el 403 de la cadena de filtros y el 400 de validacion comparten estructura")
+    @DisplayName("el 403 de la cadena de filtros y el 400 de validacion comparten estructura")
     void forbiddenYBadRequest_compartenEstructura() throws Exception {
         String userToken = login("user@demo.com", "User123!");
 
@@ -137,7 +137,7 @@ class ApiErrorContractTest {
     }
 
     @Test
-    @DisplayName("F7-5: 404 sobre ruta inexistente responde ApiError NOT_FOUND (caso minimo del plan)")
+    @DisplayName("404 sobre ruta inexistente responde ApiError NOT_FOUND")
     void rutaInexistente_404ApiError() throws Exception {
         MvcResult result = mockMvc.perform(get("/api/ruta-que-no-existe"))
             .andExpect(status().isNotFound())
@@ -149,7 +149,7 @@ class ApiErrorContractTest {
     }
 
     @Test
-    @DisplayName("F7-5: 405 sobre metodo no permitido responde ApiError METHOD_NOT_ALLOWED (caso minimo)")
+    @DisplayName("405 sobre metodo no permitido responde ApiError METHOD_NOT_ALLOWED")
     void metodoNoPermitido_405ApiError() throws Exception {
         MvcResult result = mockMvc.perform(delete("/api/products/" + TECLADO))
             .andExpect(status().isMethodNotAllowed())
@@ -161,7 +161,7 @@ class ApiErrorContractTest {
     }
 
     @Test
-    @DisplayName("F7-5: JSON malformado en el cuerpo responde 400 VALIDATION_ERROR (caso minimo)")
+    @DisplayName("JSON malformado en el cuerpo responde 400 VALIDATION_ERROR")
     void jsonMalformado_400ValidationError() throws Exception {
         MvcResult result = mockMvc.perform(post("/api/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -175,7 +175,7 @@ class ApiErrorContractTest {
     }
 
     @Test
-    @DisplayName("F7-5: path variable con tipo incorrecto responde 400 VALIDATION_ERROR (caso minimo)")
+    @DisplayName("path variable con tipo incorrecto responde 400 VALIDATION_ERROR")
     void pathVariableTipoIncorrecto_400ValidationError() throws Exception {
         MvcResult result = mockMvc.perform(get("/api/products/uuid-que-no-es-uuid"))
             .andExpect(status().isBadRequest())
@@ -187,7 +187,7 @@ class ApiErrorContractTest {
     }
 
     @Test
-    @DisplayName("F7-5: credenciales invalidas en el login responden 401 INVALID_CREDENTIALS")
+    @DisplayName("credenciales invalidas en el login responden 401 INVALID_CREDENTIALS")
     void loginCredencialesInvalidas_401InvalidCredentials() throws Exception {
         MvcResult result = mockMvc.perform(post("/api/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -201,7 +201,7 @@ class ApiErrorContractTest {
     }
 
     @Test
-    @DisplayName("F7-5: registro con email repetido responde 409 EMAIL_ALREADY_REGISTERED")
+    @DisplayName("registro con email repetido responde 409 EMAIL_ALREADY_REGISTERED")
     void registerEmailRepetido_409EmailAlreadyRegistered() throws Exception {
         String email = "duplicado-" + UUID.randomUUID() + "@demo.com";
         String primerRegistro = "{\"name\":\"Duplicado\",\"email\":\"%s\",\"password\":\"Contraseña123\"}"
@@ -223,7 +223,7 @@ class ApiErrorContractTest {
     }
 
     @Test
-    @DisplayName("F7-5: agregar al carrito un producto inexistente responde 404 PRODUCT_NOT_FOUND")
+    @DisplayName("agregar al carrito un producto inexistente responde 404 PRODUCT_NOT_FOUND")
     void carritoProductoInexistente_404ProductNotFound() throws Exception {
         String token = login("user@demo.com", "User123!");
 
@@ -240,7 +240,7 @@ class ApiErrorContractTest {
     }
 
     @Test
-    @DisplayName("F7-5: agregar al carrito mas alla del stock responde 409 INSUFFICIENT_STOCK")
+    @DisplayName("agregar al carrito mas alla del stock responde 409 INSUFFICIENT_STOCK")
     void carritoStockInsuficiente_409InsufficientStock() throws Exception {
         String token = login("user@demo.com", "User123!");
 
@@ -257,7 +257,7 @@ class ApiErrorContractTest {
     }
 
     @Test
-    @DisplayName("F7-5: checkout con carrito vacio responde 409 CART_EMPTY")
+    @DisplayName("checkout con carrito vacio responde 409 CART_EMPTY")
     void checkoutCarritoVacio_409CartEmpty() throws Exception {
         String token = registerAndLogin("Comprador Carrito Vacio");
 
@@ -271,9 +271,9 @@ class ApiErrorContractTest {
     }
 
     @Test
-    @DisplayName("F7-5: checkout con pago rechazado responde 402 PAYMENT_DECLINED")
+    @DisplayName("checkout con pago rechazado responde 402 PAYMENT_DECLINED")
     void checkoutPagoRechazado_402PaymentDeclined() throws Exception {
-        String token = registerAndLogin("Comprador Rechazo F75");
+        String token = registerAndLogin("Comprador Rechazo");
         addToCart(token, TECLADO, 1);
 
         MvcResult result = checkout(token, CARD_DECLINED)
@@ -295,7 +295,7 @@ class ApiErrorContractTest {
     }
 
     @Test
-    @DisplayName("F7-5: consulta de orden inexistente responde 404 ORDER_NOT_FOUND")
+    @DisplayName("consulta de orden inexistente responde 404 ORDER_NOT_FOUND")
     void ordenInexistente_404OrderNotFound() throws Exception {
         String token = login("user@demo.com", "User123!");
 
@@ -310,7 +310,7 @@ class ApiErrorContractTest {
     }
 
     @Test
-    @DisplayName("F7-5: transicion de estado invalida responde 409 ORDER_STATUS_INVALID")
+    @DisplayName("transicion de estado invalida responde 409 ORDER_STATUS_INVALID")
     void transicionEstadoInvalida_409OrderStatusInvalid() throws Exception {
         String token = registerAndLogin("Comprador Transicion");
         addToCart(token, LAPTOP, 1);

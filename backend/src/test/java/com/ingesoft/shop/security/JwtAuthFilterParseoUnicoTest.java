@@ -56,7 +56,7 @@ class JwtAuthFilterParseoUnicoTest {
     }
 
     @Test
-    @DisplayName("F6-3: una peticion con token valido parsea el JWT una sola vez")
+    @DisplayName("una peticion con token valido parsea el JWT una sola vez")
     void doFilter_tokenValido_parseaElJwtUnaSolaVez() throws Exception {
         String token = tokenProvider.generateToken(new User("Ana", EMAIL, "hash", Role.USER));
 
@@ -70,7 +70,7 @@ class JwtAuthFilterParseoUnicoTest {
     }
 
     @Test
-    @DisplayName("F6-3: un token invalido se procesa una sola vez y no autentica")
+    @DisplayName("un token invalido se procesa una sola vez y no autentica")
     void doFilter_tokenInvalido_noAutentica() throws Exception {
         filter.doFilterInternal(peticionCon("token-invalido"), new MockHttpServletResponse(),
                 new MockFilterChain());

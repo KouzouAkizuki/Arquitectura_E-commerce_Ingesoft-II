@@ -15,7 +15,7 @@ import com.ingesoft.shop.dto.response.OrderResponse;
 import com.ingesoft.shop.service.IOrderService;
 
 /**
- * Consulta de las ordenes del propio usuario autenticado (R2)
+ * Consulta de las ordenes del propio usuario autenticado.
  */
 @RestController
 @RequestMapping("/api/orders")

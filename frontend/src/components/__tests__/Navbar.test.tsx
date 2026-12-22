@@ -45,7 +45,7 @@ function cartValue(overrides: Partial<CartContextValue> = {}): CartContextValue 
   };
 }
 
-/** F6-5: simula catálogo -> carrito -> checkout sin recargar el árbol. */
+/** simula catálogo -> carrito -> checkout sin recargar el árbol. */
 function NavigationHarness(): JSX.Element {
   const navigate = useNavigate();
   return (
@@ -84,7 +84,7 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe('Navbar (F6-5: insignia desde CartContext)', () => {
+describe('Navbar: insignia desde CartContext', () => {
   it('pinta la insignia con el itemCount del CartContext sin consultar /api/cart', () => {
     renderNavbar(cartValue({ itemCount: 3 }));
 

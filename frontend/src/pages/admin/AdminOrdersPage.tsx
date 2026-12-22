@@ -67,7 +67,7 @@ interface TransitionAction {
 }
 
 /**
- * Transiciones válidas según la máquina de estados de la orden (§3.1):
+ * Transiciones válidas según la máquina de estados de la orden:
  * PENDING → CANCELLED; PAID → SHIPPED | CANCELLED; SHIPPED → DELIVERED.
  * El stock solo se restituye en PAID → CANCELLED.
  */

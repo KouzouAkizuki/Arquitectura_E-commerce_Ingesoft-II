@@ -41,7 +41,7 @@ class NotFoundErrorContractTest {
     private ObjectMapper objectMapper;
 
     @Test
-    @DisplayName("F4-1: ruta inexistente bajo /api responde 404 ApiError con code NOT_FOUND")
+    @DisplayName("ruta inexistente bajo /api responde 404 ApiError con code NOT_FOUND")
     void rutaInexistente_404ApiError() throws Exception {
         MvcResult result = mockMvc.perform(get("/api/ruta-inexistente"))
             .andExpect(status().isNotFound())
@@ -55,7 +55,7 @@ class NotFoundErrorContractTest {
     }
 
     @Test
-    @DisplayName("F4-1: el 404 de ruta inexistente incluye el metodo y la URL en el mensaje")
+    @DisplayName("el 404 de ruta inexistente incluye el metodo y la URL en el mensaje")
     void rutaInexistente_mensajeIncluyeMetodoYUrl() throws Exception {
         MvcResult result = mockMvc.perform(delete("/api/ruta-inexistente"))
             .andExpect(status().isNotFound())
@@ -67,7 +67,7 @@ class NotFoundErrorContractTest {
     }
 
     @Test
-    @DisplayName("F4-1: metodo no permitido sobre ruta existente responde 405 METHOD_NOT_ALLOWED (sin regresion)")
+    @DisplayName("metodo no permitido sobre ruta existente responde 405 METHOD_NOT_ALLOWED (sin regresion)")
     void metodoNoPermitido_405SinRegresion() throws Exception {
         MvcResult result = mockMvc.perform(delete("/api/products/00000000-0000-0000-0000-000000000101"))
             .andExpect(status().isMethodNotAllowed())
@@ -79,7 +79,7 @@ class NotFoundErrorContractTest {
     }
 
     @Test
-    @DisplayName("F4-1: ruta valida del catalogo (GET /api/products) no sufre regresion por el contrato 404")
+    @DisplayName("ruta valida del catalogo (GET /api/products) no sufre regresion por el contrato 404")
     void rutaValida_catalogoSinRegresion() throws Exception {
         mockMvc.perform(get("/api/products"))
             .andExpect(status().isOk())
@@ -87,7 +87,7 @@ class NotFoundErrorContractTest {
     }
 
     @Test
-    @DisplayName("F4-1: ruta valida de solo lectura sigue respondiendo 200 (GET /api/checkout/config)")
+    @DisplayName("ruta valida de solo lectura sigue respondiendo 200 (GET /api/checkout/config)")
     void rutaValida_checkoutConfigSinRegresion() throws Exception {
         mockMvc.perform(get("/api/checkout/config"))
             .andExpect(status().isOk())
@@ -95,7 +95,7 @@ class NotFoundErrorContractTest {
     }
 
     @Test
-    @DisplayName("F4-1: la raiz de la API (/api) tampoco tiene handler y responde 404 ApiError")
+    @DisplayName("la raiz de la API (/api) tampoco tiene handler y responde 404 ApiError")
     void raizApi_404ApiError() throws Exception {
         MvcResult result = mockMvc.perform(put("/api"))
             .andExpect(status().isNotFound())
@@ -106,7 +106,7 @@ class NotFoundErrorContractTest {
     }
 
     @Test
-    @DisplayName("F4-1: /api/ruta-inexistente con PUT tampoco tiene handler (404 ApiError)")
+    @DisplayName("/api/ruta-inexistente con PUT tampoco tiene handler (404 ApiError)")
     void putARutaInexistente_404ApiError() throws Exception {
         MvcResult result = mockMvc.perform(put("/api/ruta-inexistente"))
             .andExpect(status().isNotFound())
@@ -117,7 +117,7 @@ class NotFoundErrorContractTest {
     }
 
     @Test
-    @DisplayName("F4-1: post sin body a ruta inexistente responde 404 (no 500)")
+    @DisplayName("post sin body a ruta inexistente responde 404 (no 500)")
     void postARutaInexistente_404() throws Exception {
         MvcResult result = mockMvc.perform(post("/api/no-existe")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -147,7 +147,7 @@ class NotFoundErrorContractTest {
     }
 
     @Test
-    @DisplayName("F4-1: PATCH a ruta inexistente responde 404 ApiError")
+    @DisplayName("PATCH a ruta inexistente responde 404 ApiError")
     void patchARutaInexistente_404ApiError() throws Exception {
         MvcResult result = mockMvc.perform(patch("/api/ruta-inexistente")
                 .contentType(MediaType.APPLICATION_JSON)

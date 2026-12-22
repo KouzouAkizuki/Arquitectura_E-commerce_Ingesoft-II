@@ -74,7 +74,7 @@ class OrderAdminServiceImplTest {
             "PAID,SHIPPED",
             "SHIPPED,DELIVERED"
     })
-    @DisplayName("F7-3: las transiciones validas que no tocan stock se aplican")
+    @DisplayName("las transiciones validas que no tocan stock se aplican")
     void transicionesValidas_seAplican(OrderStatus origen, OrderStatus destino) {
         Order orden = ordenConItem(origen);
         when(orderRepository.findWithItemsById(orden.getId())).thenReturn(Optional.of(orden));
@@ -103,7 +103,7 @@ class OrderAdminServiceImplTest {
             "CANCELLED,PENDING",
             "CANCELLED,PAID"
     })
-    @DisplayName("F7-3: toda transicion invalida lanza ORDER_STATUS_INVALID sin mutar la orden")
+    @DisplayName("toda transicion invalida lanza ORDER_STATUS_INVALID sin mutar la orden")
     void transicionesInvalidas_lanzaOrderStatusInvalid(OrderStatus origen, OrderStatus destino) {
         Order orden = ordenConItem(origen);
         when(orderRepository.findWithItemsById(orden.getId())).thenReturn(Optional.of(orden));
@@ -120,7 +120,7 @@ class OrderAdminServiceImplTest {
 
     @ParameterizedTest(name = "estado terminal {0} no admite transiciones")
     @EnumSource(value = OrderStatus.class, names = { "DELIVERED", "CANCELLED" })
-    @DisplayName("F7-3: los estados terminales no admiten ninguna transicion")
+    @DisplayName("los estados terminales no admiten ninguna transicion")
     void estadosTerminales_rechazanTodasLasTransiciones(OrderStatus terminal) {
         for (OrderStatus destino : OrderStatus.values()) {
             Order orden = ordenConItem(terminal);
@@ -135,7 +135,7 @@ class OrderAdminServiceImplTest {
     }
 
     @Test
-    @DisplayName("F1-1: PAID -> CANCELLED restaura el stock con bloqueo pesimista")
+    @DisplayName("PAID -> CANCELLED restaura el stock con bloqueo pesimista")
     void cancelarOrdenPagada_restauraStockConBloqueo() {
         Order orden = ordenConItem(OrderStatus.PAID);
         Product productoBloqueado = producto("Teclado", 4);
@@ -151,7 +151,7 @@ class OrderAdminServiceImplTest {
     }
 
     @Test
-    @DisplayName("F1-1: PENDING -> CANCELLED no restaura stock (nunca se desconto)")
+    @DisplayName("PENDING -> CANCELLED no restaura stock (nunca se desconto)")
     void cancelarOrdenPendiente_noRestauraStock() {
         Order orden = ordenConItem(OrderStatus.PENDING);
         when(orderRepository.findWithItemsById(orden.getId())).thenReturn(Optional.of(orden));
@@ -163,7 +163,7 @@ class OrderAdminServiceImplTest {
     }
 
     @Test
-    @DisplayName("F1-1: si el producto ya no existe, la cancelacion falla con PRODUCT_NOT_FOUND")
+    @DisplayName("si el producto ya no existe, la cancelacion falla con PRODUCT_NOT_FOUND")
     void cancelarOrdenProductoInexistente_lanzaProductNotFound() {
         Order orden = ordenConItem(OrderStatus.PAID);
         UUID productoId = orden.getItems().get(0).getProduct().getId();
@@ -178,7 +178,7 @@ class OrderAdminServiceImplTest {
     }
 
     @Test
-    @DisplayName("F7-3: orden inexistente lanza ORDER_NOT_FOUND")
+    @DisplayName("orden inexistente lanza ORDER_NOT_FOUND")
     void ordenInexistente_lanzaOrderNotFound() {
         UUID id = UUID.randomUUID();
         when(orderRepository.findWithItemsById(id)).thenReturn(Optional.empty());
@@ -190,7 +190,7 @@ class OrderAdminServiceImplTest {
     }
 
     @Test
-    @DisplayName("F7-1: list con status filtra por estado")
+    @DisplayName("list con status filtra por estado")
     void list_conStatus_filtraPorEstado() {
         Order orden = ordenConItem(OrderStatus.PAID);
         Page<Order> pagina = new PageImpl<>(List.of(orden));
@@ -205,7 +205,7 @@ class OrderAdminServiceImplTest {
     }
 
     @Test
-    @DisplayName("F7-1: list sin status devuelve todas las ordenes")
+    @DisplayName("list sin status devuelve todas las ordenes")
     void list_sinStatus_devuelveTodas() {
         Order orden = ordenConItem(OrderStatus.PENDING);
         Page<Order> pagina = new PageImpl<>(List.of(orden));
@@ -218,7 +218,7 @@ class OrderAdminServiceImplTest {
     }
 
     @Test
-    @DisplayName("F7-1: detail incluye el pago cuando existe")
+    @DisplayName("detail incluye el pago cuando existe")
     void detail_conPago_incluyePayment() {
         Order orden = ordenConItem(OrderStatus.PAID);
         ReflectionTestUtils.setField(orden, "id", UUID.randomUUID());

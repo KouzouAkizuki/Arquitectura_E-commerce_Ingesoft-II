@@ -47,7 +47,7 @@ class PaymentServiceTest {
     }
 
     @Test
-    @DisplayName("R4: pago confirmado persiste el Payment CONFIRMED con su transactionId")
+    @DisplayName("pago confirmado persiste el Payment CONFIRMED con su transactionId")
     void process_pagoConfirmado_persistePagoConfirmado() {
         when(paymentRepository.save(any(Payment.class))).thenAnswer(invocation -> invocation.getArgument(0));
         PaymentData data = new PaymentData("tarjeta", "4242424242424242", "Ana Test");
@@ -73,7 +73,7 @@ class PaymentServiceTest {
     }
 
     @Test
-    @DisplayName("R4: tarjeta ...0002 => Payment persistido FAILED con su failureReason")
+    @DisplayName("tarjeta ...0002 => Payment persistido FAILED con su failureReason")
     void process_pagoRechazado_persistePagoFallido() {
         when(paymentRepository.save(any(Payment.class))).thenAnswer(invocation -> invocation.getArgument(0));
         PaymentData data = new PaymentData("tarjeta", "42424242420002", "Ana Test");
@@ -97,7 +97,7 @@ class PaymentServiceTest {
     }
 
     @Test
-    @DisplayName("F4-3: sin orderId se lanza BusinessException INVALID_PAYMENT_DATA (400, no 500)")
+    @DisplayName("sin orderId se lanza BusinessException INVALID_PAYMENT_DATA (400, no 500)")
     void process_sinOrderId_lanzaBusinessExceptionInvalidPaymentData() {
         PaymentData data = new PaymentData("tarjeta", "4242424242424242", "Ana Test");
 
@@ -112,7 +112,7 @@ class PaymentServiceTest {
     }
 
     @Test
-    @DisplayName("F4-3: sin paymentData se lanza BusinessException INVALID_PAYMENT_DATA")
+    @DisplayName("sin paymentData se lanza BusinessException INVALID_PAYMENT_DATA")
     void process_sinPaymentData_lanzaBusinessExceptionInvalidPaymentData() {
         BusinessException ex = catchThrowableOfType(
                 () -> service.process(ORDER_ID, new BigDecimal("10.00"), null),
@@ -124,7 +124,7 @@ class PaymentServiceTest {
     }
 
     @Test
-    @DisplayName("F4-3: monto negativo se lanza BusinessException INVALID_PAYMENT_DATA (no 500)")
+    @DisplayName("monto negativo se lanza BusinessException INVALID_PAYMENT_DATA (no 500)")
     void process_montoNegativo_lanzaBusinessExceptionInvalidPaymentData() {
         PaymentData data = new PaymentData("tarjeta", "4242424242424242", "Ana Test");
 

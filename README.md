@@ -329,14 +329,36 @@ cd backend
 
 **Opción A — Perfil `postgres` (default, requiere PostgreSQL local):**
 
+El perfil por defecto exige `JWT_SECRET` (≥32 bytes) en el entorno. Las
+variables viven en `backend/.env` (no versionado); cópielas desde
+[`.env.example`](backend/.env.example) y expórtelas antes de arrancar.
+
 ```bash
-# Windows (cmd)
+# Windows (cmd) — cargar .env y arrancar
+for /f "tokens=1,* delims==" %A in ('findstr /v /b ^# .env') do set %A=%B
 mvnw.cmd spring-boot:run
-# Linux / macOS
+
+# Windows (PowerShell) — cargar .env y arrancar
+Get-Content .env | ForEach-Object {
+  if ($_ -match '^\s*([^#][^=]+)=(.*)$') {
+    [Environment]::SetEnvironmentVariable($matches[1], $matches[2], 'Process')
+  }
+}
+.\mvnw.cmd spring-boot:run
+
+# Linux / macOS — cargar .env y arrancar
+set -a && . ./.env && set +a
 ./mvnw spring-boot:run
 ```
 
+> Maven **no** lee `.env` automáticamente: las variables deben existir en el
+> entorno del proceso (de ahí el `for /f` / `set -a`). Si el puerto 8080 está
+> ocupado, añada `--server.port=8090` al comando de Maven.
+
 **Opción B — Perfil `h2` (plan B, sin PostgreSQL):**
+
+El perfil `h2` trae su propio secreto de prueba y BD en memoria: **no requiere
+ninguna variable de entorno**.
 
 ```bash
 # Windows (cmd)
@@ -345,7 +367,8 @@ mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=h2
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=h2
 ```
 
-El backend queda disponible en <http://localhost:8080>.
+El backend queda disponible en <http://localhost:8080>
+(o <http://localhost:8090> si usó `--server.port=8090`).
 Swagger UI: <http://localhost:8080/swagger-ui.html>.
 
 ### 2. Frontend
@@ -467,7 +490,7 @@ Detalle completo (bodies, códigos de error, ejemplos) en
 | Ruta | Acceso | Página |
 |------|--------|--------|
 | `/` | Público | [`CatalogPage.tsx`](frontend/src/pages/CatalogPage.tsx): catálogo público paginado (10 por página) con búsqueda con debounce; estados de carga, error y vacío |
-| `/product/:id` | Público | [`ProductDetailPage.tsx`](frontend/src/pages/ProductDetailPage.tsx): detalle con cantidad limitada al stock; «Agregar al carrito» (F-3.3) con feedback de éxito y errores del backend textualmente para usuarios autenticados |
+| `/product/:id` | Público | [`ProductDetailPage.tsx`](frontend/src/pages/ProductDetailPage.tsx): detalle con cantidad limitada al stock; «Agregar al carrito» con feedback de éxito y errores del backend textualmente para usuarios autenticados |
 | `/cart` | JWT (tras [`ProtectedRoute.tsx`](frontend/src/components/ProtectedRoute.tsx)) | [`CartPage.tsx`](frontend/src/pages/CartPage.tsx): carrito con edición de cantidades (`QuantitySelector`), eliminación de ítems, subtotal provisto por el backend y CTA «Ir a checkout»; estados de carga, error con reintento y vacío |
 | `/checkout` | JWT (tras [`ProtectedRoute.tsx`](frontend/src/components/ProtectedRoute.tsx)) | [`CheckoutPage.tsx`](frontend/src/pages/CheckoutPage.tsx): dirección de envío y pago simulado (Visa/Mastercard/PSE) con validación en cliente; resumen del pedido (ítems, subtotal del backend, envío fijo y total); pantalla de éxito con número de orden o, si la pasarela rechaza (tarjetas terminadas en `0002`), pantalla de pago rechazado con reintento; estados de carga, error con reintento y carrito vacío |
 | `/login` | Público | [`LoginPage.tsx`](frontend/src/pages/LoginPage.tsx): validación en cliente, redirección por rol tras el login (`ADMIN` → `/admin/products`, `USER` → `/`) y cuentas demo del seed |
@@ -486,7 +509,7 @@ Detalle completo (bodies, códigos de error, ejemplos) en
 Guion de la sustentación con las pantallas reales de la app.
 Credenciales demo: `admin@demo.com` / `Admin123!` y `user@demo.com` / `User123!`.
 
-### 1 · Catálogo público (R5)
+### 1 · Catálogo público
 
 Visite `http://localhost:5173` sin iniciar sesión: grid paginado con búsqueda
 y detalle de producto.
@@ -495,7 +518,7 @@ y detalle de producto.
 |----------|---------------------|
 | ![](docs/screenshots/01-catalogo.png) | ![](docs/screenshots/02-detalle-producto.png) |
 
-### 2 · Registro y login (R1)
+### 2 · Registro y login
 
 - Cree una cuenta en `/register` (o use las cuentas demo) e inicie sesión en `/login`.
 - El admin llega a `/admin/products`; el usuario común a `/`. Un usuario común
@@ -505,7 +528,7 @@ y detalle de producto.
 |-------|--------|
 | ![](docs/screenshots/03-login.png) | ![](docs/screenshots/10-perfil.png) |
 
-### 3 · Carrito (R3)
+### 3 · Carrito
 
 Como usuario: agregue productos desde el catálogo o el detalle (el botón está
 activo solo con sesión), cambie cantidades en `/cart` y persista el contenido
@@ -514,7 +537,7 @@ muestra `409 INSUFFICIENT_STOCK`.
 
 ![](docs/screenshots/04-carrito.png)
 
-### 4 · Checkout: éxito, rechazo y reintento (R3/R4)
+### 4 · Checkout: éxito, rechazo y reintento
 
 En `/checkout`: dirección de envío, método y tarjeta.
 
@@ -528,7 +551,7 @@ En `/checkout`: dirección de envío, método y tarjeta.
 |-----------|-------|-----------|
 | ![](docs/screenshots/05-checkout-form.png) | ![](docs/screenshots/06-checkout-exito.png) | ![](docs/screenshots/07-checkout-rechazado.png) |
 
-### 5 · Órdenes (R2)
+### 5 · Órdenes
 
 - `/orders`: historial propio con estado, totales y enlace al detalle.
 - El admin en `/admin/orders` avanza el ciclo de vida: `PAID → SHIPPED →

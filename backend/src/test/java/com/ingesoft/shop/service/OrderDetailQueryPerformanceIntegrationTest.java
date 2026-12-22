@@ -76,14 +76,14 @@ class OrderDetailQueryPerformanceIntegrationTest {
         statistics.setStatisticsEnabled(true);
 
         String sufijo = UUID.randomUUID().toString();
-        usuario = userRepository.save(new User("Orden F6 " + sufijo,
+        usuario = userRepository.save(new User("Orden perf " + sufijo,
                 "orden-" + sufijo + "@demo.com", "hash-simulado", Role.USER));
 
         Order orden = new Order(usuario, "ORD-" + sufijo.substring(0, 8).toUpperCase(),
                 OrderStatus.PAID, new BigDecimal("6000.00"), new BigDecimal("5000.00"),
                 new BigDecimal("11000.00"), "Calle 1 # 2-3");
         for (int i = 1; i <= 3; i++) {
-            Product producto = productRepository.save(new Product("Item F6 " + i + " " + sufijo,
+            Product producto = productRepository.save(new Product("Item perf " + i + " " + sufijo,
                     "Item de orden para medir consultas", new BigDecimal("2000.00"), 10, null));
             orden.addItem(new OrderItem(orden, producto, producto.getName(),
                     producto.getPrice(), i));
@@ -97,7 +97,7 @@ class OrderDetailQueryPerformanceIntegrationTest {
     }
 
     @Test
-    @DisplayName("F6-1: GET /api/orders/mine/{id} con 3 items emite <= 3 consultas y conserva el contrato JSON")
+    @DisplayName("GET /api/orders/mine/{id} con 3 items emite <= 3 consultas y conserva el contrato JSON")
     void detalleOrden_tresItems_emiteHastaTresConsultas() throws Exception {
         statistics.clear();
 
@@ -121,7 +121,7 @@ class OrderDetailQueryPerformanceIntegrationTest {
     }
 
     @Test
-    @DisplayName("F6-1: GET /api/orders/number/{n} tampoco degrada a 1+N")
+    @DisplayName("GET /api/orders/number/{n} tampoco degrada a 1+N")
     void ordenPorNumero_tresItems_emiteHastaTresConsultas() throws Exception {
         String numero = orderRepository.findById(ordenId).orElseThrow().getOrderNumber();
         statistics.clear();

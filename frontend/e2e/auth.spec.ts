@@ -7,7 +7,7 @@ import {
   vaciarCarritoPorApi,
 } from './helpers';
 
-test.describe('F7-6 · Auth: registro, login, persistencia y logout', () => {
+test.describe('Auth: registro, login, persistencia y logout', () => {
   test('registro → login → sesión persiste tras recargar → logout limpia el navbar', async ({
     page,
   }) => {

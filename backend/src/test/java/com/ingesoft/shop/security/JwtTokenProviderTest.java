@@ -34,7 +34,7 @@ class JwtTokenProviderTest {
     }
 
     @Test
-    @DisplayName("F6-3: un token valido se parsea y devuelve el email del subject")
+    @DisplayName("un token valido se parsea y devuelve el email del subject")
     void parseAndValidate_tokenValido_devuelveClaims() {
         String token = provider.generateToken(usuario());
 
@@ -45,7 +45,7 @@ class JwtTokenProviderTest {
     }
 
     @Test
-    @DisplayName("F6-3: un token firmado con otro secreto se rechaza (Optional vacio)")
+    @DisplayName("un token firmado con otro secreto se rechaza (Optional vacio)")
     void parseAndValidate_firmadoConOtroSecreto_devuelveVacio() {
         String token = Jwts.builder()
                 .subject(EMAIL)
@@ -58,7 +58,7 @@ class JwtTokenProviderTest {
     }
 
     @Test
-    @DisplayName("F6-3: un token expirado se rechaza (Optional vacio)")
+    @DisplayName("un token expirado se rechaza (Optional vacio)")
     void parseAndValidate_expirado_devuelveVacio() {
         String token = Jwts.builder()
                 .subject(EMAIL)
@@ -71,14 +71,14 @@ class JwtTokenProviderTest {
     }
 
     @Test
-    @DisplayName("F6-3: un token malformado no lanza excepcion al validarse")
+    @DisplayName("un token malformado no lanza excepcion al validarse")
     void parseAndValidate_malformado_devuelveVacio() {
         assertThat(provider.parseAndValidate("no-es-un-jwt")).isEmpty();
         assertThat(provider.parseAndValidate("")).isEmpty();
     }
 
     @Test
-    @DisplayName("F1-2: el arranque sigue rechazando un secreto ausente o corto")
+    @DisplayName("el arranque sigue rechazando un secreto ausente o corto")
     void init_secretoCorto_fallaElArranque() {
         JwtTokenProvider corto = new JwtTokenProvider();
         ReflectionTestUtils.setField(corto, "secret", "corto");

@@ -67,7 +67,7 @@ class CartServiceTest {
     }
 
     @Test
-    @DisplayName("F6-2: add() busca el item existente por repositorio y suma la cantidad")
+    @DisplayName("add() busca el item existente por repositorio y suma la cantidad")
     void add_productoYaEnCarrito_sumaCantidadSinRecorrerColeccion() {
         User user = new User("Ana", EMAIL, "hash-simulado", Role.USER);
         Product product = producto("Teclado", new BigDecimal("300000.00"), 10);
@@ -93,7 +93,7 @@ class CartServiceTest {
     }
 
     @Test
-    @DisplayName("F6-2: add() crea un item nuevo cuando el producto no esta en el carrito")
+    @DisplayName("add() crea un item nuevo cuando el producto no esta en el carrito")
     void add_productoNuevo_creaItemNuevo() {
         User user = new User("Ana", EMAIL, "hash-simulado", Role.USER);
         Product product = producto("Teclado", new BigDecimal("300000.00"), 10);
@@ -120,7 +120,7 @@ class CartServiceTest {
     }
 
     @Test
-    @DisplayName("F2-2: removeItem deja el lado inverso del ítem en null")
+    @DisplayName("removeItem deja el lado inverso del ítem en null")
     void removeItem_eliminaItemVaciaLadoInverso() {
         User user = new User("Ana", EMAIL, "hash-simulado", Role.USER);
         Cart cart = new Cart(user);
@@ -135,7 +135,7 @@ class CartServiceTest {
     }
 
     @Test
-    @DisplayName("F2-3: usuario inexistente al pedir el carrito lanza USER_NOT_FOUND")
+    @DisplayName("usuario inexistente al pedir el carrito lanza USER_NOT_FOUND")
     void get_usuarioInexistente_lanzaUserNotFound() {
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
         CartServiceImpl service = new CartServiceImpl(productRepository, cartRepository,
@@ -148,7 +148,7 @@ class CartServiceTest {
     }
 
     @Test
-    @DisplayName("F2-3: el mensaje conserva el email del usuario inexistente")
+    @DisplayName("el mensaje conserva el email del usuario inexistente")
     void get_usuarioInexistente_mensajeIncluyeEmail() {
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
         CartServiceImpl service = new CartServiceImpl(productRepository, cartRepository,
@@ -160,7 +160,7 @@ class CartServiceTest {
     }
 
     @Test
-    @DisplayName("F7-3: get() crea el carrito si el usuario aun no tiene uno")
+    @DisplayName("get() crea el carrito si el usuario aun no tiene uno")
     void get_usuarioSinCarrito_loCreaYDevuelveVacio() {
         User user = usuarioPersistido();
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
@@ -177,7 +177,7 @@ class CartServiceTest {
     }
 
     @Test
-    @DisplayName("F7-3: add() con stock insuficiente lanza INSUFFICIENT_STOCK y no agrega")
+    @DisplayName("add() con stock insuficiente lanza INSUFFICIENT_STOCK y no agrega")
     void add_stockInsuficiente_lanzaInsufficientStock() {
         User user = usuarioPersistido();
         Product product = productoPersistido("Cable USB-C", new BigDecimal("20000.00"), 2);
@@ -202,7 +202,7 @@ class CartServiceTest {
     }
 
     @Test
-    @DisplayName("F7-3: add() sobre un producto inexistente lanza PRODUCT_NOT_FOUND")
+    @DisplayName("add() sobre un producto inexistente lanza PRODUCT_NOT_FOUND")
     void add_productoInexistente_lanzaProductNotFound() {
         User user = usuarioPersistido();
         UUID productoId = UUID.randomUUID();
@@ -221,7 +221,7 @@ class CartServiceTest {
     }
 
     @Test
-    @DisplayName("F7-3: add() sobre un producto desactivado lanza PRODUCT_NOT_FOUND")
+    @DisplayName("add() sobre un producto desactivado lanza PRODUCT_NOT_FOUND")
     void add_productoNoDisponible_lanzaProductNotFound() {
         User user = usuarioPersistido();
         Product product = productoPersistido("Teclado descontinuado", new BigDecimal("300000.00"), 10);
@@ -241,7 +241,7 @@ class CartServiceTest {
     }
 
     @Test
-    @DisplayName("F7-3: updateQuantity cambia la cantidad del item propio")
+    @DisplayName("updateQuantity cambia la cantidad del item propio")
     void updateQuantity_itemPropio_actualizaCantidad() {
         User user = usuarioPersistido();
         Product product = productoPersistido("Teclado", new BigDecimal("300000.00"), 10);
@@ -263,7 +263,7 @@ class CartServiceTest {
     }
 
     @Test
-    @DisplayName("F7-3: updateQuantity por encima del stock lanza INSUFFICIENT_STOCK")
+    @DisplayName("updateQuantity por encima del stock lanza INSUFFICIENT_STOCK")
     void updateQuantity_stockInsuficiente_lanzaInsufficientStock() {
         User user = usuarioPersistido();
         Product product = productoPersistido("Cable USB-C", new BigDecimal("20000.00"), 2);
@@ -285,7 +285,7 @@ class CartServiceTest {
     }
 
     @Test
-    @DisplayName("F7-3: updateQuantity sobre un item de otro carrito lanza NOT_FOUND")
+    @DisplayName("updateQuantity sobre un item de otro carrito lanza NOT_FOUND")
     void updateQuantity_itemAjeno_lanzaNotFound() {
         User user = usuarioPersistido();
         Product product = productoPersistido("Teclado", new BigDecimal("300000.00"), 10);
@@ -309,7 +309,7 @@ class CartServiceTest {
     }
 
     @Test
-    @DisplayName("F7-3: remove elimina el item propio y vacia el lado inverso (F2-2)")
+    @DisplayName("remove elimina el item propio y vacia el lado inverso")
     void remove_itemPropio_loEliminaYVaciaLadoInverso() {
         User user = usuarioPersistido();
         Product product = productoPersistido("Teclado", new BigDecimal("300000.00"), 10);
@@ -329,7 +329,7 @@ class CartServiceTest {
     }
 
     @Test
-    @DisplayName("F7-3: remove sobre un item de otro carrito lanza NOT_FOUND")
+    @DisplayName("remove sobre un item de otro carrito lanza NOT_FOUND")
     void remove_itemAjeno_lanzaNotFound() {
         User user = usuarioPersistido();
         Product product = productoPersistido("Teclado", new BigDecimal("300000.00"), 10);
@@ -350,7 +350,7 @@ class CartServiceTest {
     }
 
     @Test
-    @DisplayName("F7-3: remove sobre un item inexistente lanza NOT_FOUND")
+    @DisplayName("remove sobre un item inexistente lanza NOT_FOUND")
     void remove_itemInexistente_lanzaNotFound() {
         User user = usuarioPersistido();
         Cart cart = carritoDe(user);

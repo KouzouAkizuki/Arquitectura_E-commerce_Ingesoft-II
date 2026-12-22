@@ -45,7 +45,7 @@ class ProductAdminServiceImplTest {
     }
 
     @Test
-    @DisplayName("F7-3: create persiste el producto con los datos del request")
+    @DisplayName("create persiste el producto con los datos del request")
     void create_persisteProductoConDatosDelRequest() {
         ProductRequest request = new ProductRequest("Teclado", "Teclado mecánico", PRECIO, 10,
                 "/img/productos/teclado.webp");
@@ -66,7 +66,7 @@ class ProductAdminServiceImplTest {
     }
 
     @Test
-    @DisplayName("F7-3: update sobreescribe todos los campos del producto existente")
+    @DisplayName("update sobreescribe todos los campos del producto existente")
     void update_sobrescribeCamposExistentes() {
         Product existente = producto("Teclado viejo", 3);
         ProductRequest request = new ProductRequest("Teclado nuevo", "Nueva descripcion",
@@ -86,7 +86,7 @@ class ProductAdminServiceImplTest {
     }
 
     @Test
-    @DisplayName("F7-3: update sobre un producto inexistente lanza PRODUCT_NOT_FOUND")
+    @DisplayName("update sobre un producto inexistente lanza PRODUCT_NOT_FOUND")
     void update_productoInexistente_lanzaProductNotFound() {
         UUID id = UUID.randomUUID();
         when(productRepository.findById(id)).thenReturn(Optional.empty());
@@ -100,7 +100,7 @@ class ProductAdminServiceImplTest {
     }
 
     @Test
-    @DisplayName("F7-3: deactivate marca el producto como no disponible")
+    @DisplayName("deactivate marca el producto como no disponible")
     void deactivate_marcaNoDisponible() {
         Product existente = producto("Teclado", 3);
         when(productRepository.findById(existente.getId())).thenReturn(Optional.of(existente));
@@ -113,7 +113,7 @@ class ProductAdminServiceImplTest {
     }
 
     @Test
-    @DisplayName("F7-3: adjustStock fija el stock exacto enviado por el admin")
+    @DisplayName("adjustStock fija el stock exacto enviado por el admin")
     void adjustStock_fijaStockExacto() {
         Product existente = producto("Teclado", 3);
         when(productRepository.findById(existente.getId())).thenReturn(Optional.of(existente));
@@ -126,7 +126,7 @@ class ProductAdminServiceImplTest {
     }
 
     @Test
-    @DisplayName("F7-3: adjustStock acepta stock cero (reposicion vaciada)")
+    @DisplayName("adjustStock acepta stock cero (reposicion vaciada)")
     void adjustStock_aceptaStockCero() {
         Product existente = producto("Teclado", 3);
         when(productRepository.findById(existente.getId())).thenReturn(Optional.of(existente));
@@ -138,7 +138,7 @@ class ProductAdminServiceImplTest {
     }
 
     @Test
-    @DisplayName("F7-3: adjustStock sobre un producto inexistente lanza PRODUCT_NOT_FOUND")
+    @DisplayName("adjustStock sobre un producto inexistente lanza PRODUCT_NOT_FOUND")
     void adjustStock_productoInexistente_lanzaProductNotFound() {
         UUID id = UUID.randomUUID();
         when(productRepository.findById(id)).thenReturn(Optional.empty());

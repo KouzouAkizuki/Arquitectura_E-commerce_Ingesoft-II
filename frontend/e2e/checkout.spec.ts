@@ -9,7 +9,7 @@ import {
   vaciarCarritoPorApi,
 } from './helpers';
 
-test.describe('F7-6 · Checkout feliz: crear orden con tarjeta aprobada', () => {
+test.describe('Checkout feliz: crear orden con tarjeta aprobada', () => {
   test.beforeEach(async ({ page }) => {
     await loginComo(page, CREDENCIALES_USUARIO.email, CREDENCIALES_USUARIO.password);
     await vaciarCarritoPorApi(page);

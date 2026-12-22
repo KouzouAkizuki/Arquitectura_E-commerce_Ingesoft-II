@@ -85,7 +85,7 @@ class CartQueryPerformanceIntegrationTest {
 
         Cart carrito = cartRepository.save(new Cart(usuario));
         for (int i = 1; i <= 3; i++) {
-            Product producto = productRepository.save(new Product("Producto F6 " + i + " " + sufijo,
+            Product producto = productRepository.save(new Product("Producto perf " + i + " " + sufijo,
                     "Producto para medir consultas", new BigDecimal("1000.00"), 10, null));
             carrito.addItem(new CartItem(carrito, producto, i, producto.getPrice()));
         }
@@ -97,7 +97,7 @@ class CartQueryPerformanceIntegrationTest {
     }
 
     @Test
-    @DisplayName("F6-1: GET /api/cart con 3 items resuelve los productos sin 1+N y conserva el contrato JSON")
+    @DisplayName("GET /api/cart con 3 items resuelve los productos sin 1+N y conserva el contrato JSON")
     void getCart_tresItems_resuelveItemsSinNMas1() throws Exception {
         statistics.clear();
 
@@ -123,7 +123,7 @@ class CartQueryPerformanceIntegrationTest {
     }
 
     @Test
-    @DisplayName("F6-1: la carga del carrito tampoco degrada a 1+N fuera de la capa HTTP")
+    @DisplayName("la carga del carrito tampoco degrada a 1+N fuera de la capa HTTP")
     void findByUserId_tresItems_emiteHastaDosConsultas() {
         statistics.clear();
 
@@ -138,7 +138,7 @@ class CartQueryPerformanceIntegrationTest {
     }
 
     @Test
-    @DisplayName("F6-2: add() resuelve el item existente por repositorio y acumula la cantidad")
+    @DisplayName("add() resuelve el item existente por repositorio y acumula la cantidad")
     void add_productoYaEnCarrito_sumaCantidad() {
         Cart carrito = cartRepository.findByUserId(usuario.getId()).orElseThrow();
         UUID productoId = carrito.getItems().get(0).getProduct().getId();

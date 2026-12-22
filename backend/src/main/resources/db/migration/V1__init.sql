@@ -16,7 +16,7 @@
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
--- USERS (R1)
+-- USERS
 -- -----------------------------------------------------------------------------
 CREATE TABLE users (
     id            UUID                         NOT NULL,
@@ -32,7 +32,7 @@ CREATE TABLE users (
 );
 
 -- -----------------------------------------------------------------------------
--- PRODUCTS (R5)
+-- PRODUCTS
 -- -----------------------------------------------------------------------------
 CREATE TABLE products (
     id          UUID                         NOT NULL,
@@ -49,7 +49,7 @@ CREATE TABLE products (
 );
 
 -- -----------------------------------------------------------------------------
--- CARTS (R3)
+-- CARTS
 -- -----------------------------------------------------------------------------
 CREATE TABLE carts (
     id      UUID NOT NULL,
@@ -60,7 +60,7 @@ CREATE TABLE carts (
 );
 
 -- -----------------------------------------------------------------------------
--- CART_ITEMS (R3)
+-- CART_ITEMS
 -- -----------------------------------------------------------------------------
 CREATE TABLE cart_items (
     id         UUID          NOT NULL,
@@ -76,7 +76,7 @@ CREATE TABLE cart_items (
 );
 
 -- -----------------------------------------------------------------------------
--- ORDERS (R2, R3)
+-- ORDERS
 -- -----------------------------------------------------------------------------
 CREATE TABLE orders (
     id               UUID                         NOT NULL,
@@ -95,7 +95,7 @@ CREATE TABLE orders (
 );
 
 -- -----------------------------------------------------------------------------
--- ORDER_ITEMS (R2, R3)
+-- ORDER_ITEMS
 -- -----------------------------------------------------------------------------
 CREATE TABLE order_items (
     id           UUID          NOT NULL,
@@ -111,7 +111,7 @@ CREATE TABLE order_items (
 );
 
 -- -----------------------------------------------------------------------------
--- PAYMENTS (R4)
+-- PAYMENTS
 -- -----------------------------------------------------------------------------
 CREATE TABLE payments (
     id             UUID                         NOT NULL,
@@ -135,6 +135,5 @@ CREATE TABLE payments (
 CREATE INDEX idx_orders_user_id      ON orders (user_id);
 CREATE INDEX idx_orders_status       ON orders (status);
 CREATE INDEX idx_products_available  ON products (available);
--- Index auxiliar (fuera de la lista de §3): cargar el carrito consulta
--- siempre cart_items por cart_id.
+-- Index auxiliar: cargar el carrito consulta siempre cart_items por cart_id.
 CREATE INDEX idx_cart_items_cart_id  ON cart_items (cart_id);

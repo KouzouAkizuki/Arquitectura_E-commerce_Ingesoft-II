@@ -350,7 +350,7 @@ export const CheckoutPage: FC = () => {
                 ) : (
                   <span className={styles.hint} id="checkout-card-hint">
                     Demo: las tarjetas terminadas en 0002 son rechazadas por la pasarela
-                    simulada (§6).
+                    simulada.
                   </span>
                 )}
               </div>

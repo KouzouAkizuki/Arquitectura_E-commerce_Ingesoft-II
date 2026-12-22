@@ -20,7 +20,7 @@ class SwaggerAvailabilityTest {
     private MockMvc mockMvc;
 
     @Test
-    @DisplayName("F4-1.2: el descriptor OpenAPI (/v3/api-docs) sigue disponible con add-mappings=false")
+    @DisplayName("el descriptor OpenAPI (/v3/api-docs) sigue disponible con add-mappings=false")
     void apiDocs_sigueDisponible() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
             .andExpect(status().isOk());

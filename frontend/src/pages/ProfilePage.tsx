@@ -8,7 +8,7 @@ import type { UserResponse } from '../types/auth';
 
 import styles from '../styles/ProfilePage.module.css';
 
-/** Validación simple de email en cliente (el backend re-valida, §4). */
+/** Validación simple de email en cliente (el backend re-valida). */
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Límites espejo del `UpdateProfileRequest` del backend (Bean Validation). */
@@ -129,7 +129,7 @@ export const ProfilePage: FC = () => {
 
     setSubmitting(true);
     try {
-      // R1: PUT /api/users/me; contraseña vacía → null (no se modifica).
+      // PUT /api/users/me; contraseña vacía → null (no se modifica).
       // Email duplicado → 409 EMAIL_ALREADY_REGISTERED (mostrado textualmente).
       const updated = await updateProfile({
         name: form.name.trim(),

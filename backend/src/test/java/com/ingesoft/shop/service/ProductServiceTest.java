@@ -59,7 +59,7 @@ class ProductServiceTest {
     }
 
     @Test
-    @DisplayName("R2: crear producto válido persiste la entidad y devuelve el DTO")
+    @DisplayName("crear producto válido persiste la entidad y devuelve el DTO")
     void create_productoValido_loPersisteYDevuelveRespuesta() {
         when(productRepository.save(any(Product.class))).thenAnswer(invocation -> invocation.getArgument(0));
         ProductRequest request = new ProductRequest("Teclado mecánico", "Teclado 60%",
@@ -75,7 +75,7 @@ class ProductServiceTest {
     }
 
     @Test
-    @DisplayName("R5: el catálogo público consulta solo productos disponibles (onlyAvailable=true)")
+    @DisplayName("el catálogo público consulta solo productos disponibles (onlyAvailable=true)")
     void list_catalogoPublico_filtraSoloDisponibles() {
         Product disponible = new Product("Monitor", "Monitor 27\"",
                 new BigDecimal("1200000.00"), 5, null);
@@ -92,7 +92,7 @@ class ProductServiceTest {
     }
 
     @Test
-    @DisplayName("R5: el listado admin incluye desactivados (onlyAvailable=false)")
+    @DisplayName("el listado admin incluye desactivados (onlyAvailable=false)")
     void listAll_listadoAdmin_incluyeDesactivados() {
         Product desactivado = new Product("Laptop", "Laptop 15\"",
                 new BigDecimal("3500000.00"), 3, null);
@@ -116,7 +116,7 @@ class ProductServiceTest {
             "injection, ASC, name",
             "'', ASC, name",
     })
-    @DisplayName("F3-2: la fábrica de paginación normaliza el sort y nunca lanza excepción")
+    @DisplayName("la fábrica de paginación normaliza el sort y nunca lanza excepción")
     void list_sortParametrizado_normalizaPaginacion(String sort, Sort.Direction direction, String property) {
         when(productRepository.findCatalogPage(anyString(), anyBoolean(), any(Pageable.class)))
                 .thenReturn(Page.empty());
@@ -131,7 +131,7 @@ class ProductServiceTest {
     }
 
     @Test
-    @DisplayName("F3-2: un tamaño extremo se acota a [1, 100] sin excepción")
+    @DisplayName("un tamaño extremo se acota a [1, 100] sin excepción")
     void list_tamanoExtremo_acotaPaginacion() {
         when(productRepository.findCatalogPage(anyString(), anyBoolean(), any(Pageable.class)))
                 .thenReturn(Page.empty());
@@ -148,7 +148,7 @@ class ProductServiceTest {
     }
 
     @Test
-    @DisplayName("F3-2: el servicio admin y el público aceptan exactamente el mismo conjunto de sort")
+    @DisplayName("el servicio admin y el público aceptan exactamente el mismo conjunto de sort")
     void list_ambosServicios_compartenConjuntoDeSort() {
         when(productRepository.findCatalogPage(anyString(), anyBoolean(), any(Pageable.class)))
                 .thenReturn(Page.empty());
@@ -165,7 +165,7 @@ class ProductServiceTest {
     }
 
     @Test
-    @DisplayName("F7-1: getById de un producto inexistente lanza PRODUCT_NOT_FOUND")
+    @DisplayName("getById de un producto inexistente lanza PRODUCT_NOT_FOUND")
     void getById_inexistente_lanzaProductNotFound() {
         UUID id = UUID.randomUUID();
         when(productRepository.findById(id)).thenReturn(Optional.empty());
@@ -177,7 +177,7 @@ class ProductServiceTest {
     }
 
     @Test
-    @DisplayName("F7-1: getById de un producto no disponible lanza PRODUCT_NOT_FOUND")
+    @DisplayName("getById de un producto no disponible lanza PRODUCT_NOT_FOUND")
     void getById_noDisponible_lanzaProductNotFound() {
         Product noDisponible = new Product("Monitor", "Monitor 27\"",
                 new BigDecimal("1200000.00"), 5, null);

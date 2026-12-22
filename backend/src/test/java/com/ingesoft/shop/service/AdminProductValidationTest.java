@@ -45,7 +45,7 @@ class AdminProductValidationTest {
     }
 
     @Test
-    @DisplayName("F3-1: POST con payload invalido responde 400 VALIDATION_ERROR con los campos")
+    @DisplayName("POST con payload invalido responde 400 VALIDATION_ERROR con los campos")
     void create_payloadInvalido_responde400Validacion() throws Exception {
         mockMvc.perform(post("/api/admin/products")
                 .header("Authorization", "Bearer " + adminToken)
@@ -59,7 +59,7 @@ class AdminProductValidationTest {
     }
 
     @Test
-    @DisplayName("F3-1: PUT con payload invalido responde 400 VALIDATION_ERROR")
+    @DisplayName("PUT con payload invalido responde 400 VALIDATION_ERROR")
     void update_payloadInvalido_responde400Validacion() throws Exception {
         mockMvc.perform(put("/api/admin/products/" + PRODUCT_ID)
                 .header("Authorization", "Bearer " + adminToken)
@@ -71,7 +71,7 @@ class AdminProductValidationTest {
     }
 
     @Test
-    @DisplayName("F3-1: JSON malformado responde 400 VALIDATION_ERROR")
+    @DisplayName("JSON malformado responde 400 VALIDATION_ERROR")
     void create_jsonMalformado_responde400Validacion() throws Exception {
         mockMvc.perform(post("/api/admin/products")
                 .header("Authorization", "Bearer " + adminToken)
@@ -82,7 +82,7 @@ class AdminProductValidationTest {
     }
 
     @Test
-    @DisplayName("F3-1: PATCH de stock negativo responde 400 VALIDATION_ERROR")
+    @DisplayName("PATCH de stock negativo responde 400 VALIDATION_ERROR")
     void adjustStock_stockNegativo_responde400Validacion() throws Exception {
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                 .patch("/api/admin/products/" + PRODUCT_ID + "/stock")
@@ -94,16 +94,16 @@ class AdminProductValidationTest {
     }
 
     @Test
-    @DisplayName("F3-1: payload valido sigue creando el producto (201)")
+    @DisplayName("payload valido sigue creando el producto (201)")
     void create_payloadValido_responde201() throws Exception {
         mockMvc.perform(post("/api/admin/products")
                 .header("Authorization", "Bearer " + adminToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"name":"Producto F3","description":"Creado por el test de validacion",
+                        {"name":"Producto validado","description":"Creado por el test de validacion",
                          "price":99900.00,"stock":7}"""))
             .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.name").value("Producto F3"))
+            .andExpect(jsonPath("$.name").value("Producto validado"))
             .andExpect(jsonPath("$.price").value(99900.00))
             .andExpect(jsonPath("$.stock").value(7));
     }

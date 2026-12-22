@@ -43,7 +43,7 @@ class CheckoutApiTest {
     private ObjectMapper objectMapper;
 
     @Test
-    @DisplayName("R4: POST /api/checkout con stock insuficiente responde 409 INSUFFICIENT_STOCK")
+    @DisplayName("POST /api/checkout con stock insuficiente responde 409 INSUFFICIENT_STOCK")
     void checkout_stockInsuficiente_responde409() throws Exception {
         String token = registerAndLogin("Comprador Stock", nuevoEmail());
         addToCart(token, CABLE_USB_C, 2);
@@ -69,7 +69,7 @@ class CheckoutApiTest {
     }
 
     @Test
-    @DisplayName("R4: POST /api/checkout con tarjeta ...0002 responde 402 y conserva la orden PENDING")
+    @DisplayName("POST /api/checkout con tarjeta ...0002 responde 402 y conserva la orden PENDING")
     void checkout_pagoRechazado_responde402YOrdenPendiente() throws Exception {
         String token = registerAndLogin("Comprador Rechazo", nuevoEmail());
         addToCart(token, TECLADO, 1);
@@ -79,7 +79,7 @@ class CheckoutApiTest {
             .andExpect(jsonPath("$.status").value(402))
             .andExpect(jsonPath("$.code").value("PAYMENT_DECLINED"))
             .andExpect(jsonPath("$.message",
-                    matchesPattern("El pago fue rechazado. La orden ORD-[A-F0-9]{8} quedó PENDING.*")));
+                    matchesPattern("El pago fue rechazado. La orden ORD-[0-9A-F]{8} quedó PENDING.*")));
 
         JsonNode orders = myOrders(token);
         assertThat(orders.get("totalElements").asInt()).isEqualTo(1);
@@ -104,7 +104,7 @@ class CheckoutApiTest {
     }
 
     @Test
-    @DisplayName("F5-2: GET /api/orders/number/{n} de una orden ajena responde 404 (no revela existencias)")
+    @DisplayName("GET /api/orders/number/{n} de una orden ajena responde 404 (no revela existencias)")
     void orderDetailByNumber_ordenAjena_responde404() throws Exception {
         String token = registerAndLogin("Comprador Numero", nuevoEmail());
         addToCart(token, TECLADO, 1);
@@ -123,7 +123,7 @@ class CheckoutApiTest {
     }
 
     @Test
-    @DisplayName("F4-3: POST /api/checkout con tarjeta malformada responde 400 y no crea orden")
+    @DisplayName("POST /api/checkout con tarjeta malformada responde 400 y no crea orden")
     void checkout_tarjetaMalformada_responde400() throws Exception {
         String token = registerAndLogin("Comprador Tarjeta Invalida", nuevoEmail());
         addToCart(token, TECLADO, 1);
@@ -141,7 +141,7 @@ class CheckoutApiTest {
     }
 
     @Test
-    @DisplayName("R3: POST /api/checkout exitoso responde 201 con orden PAID, stock descontado y carrito vacio")
+    @DisplayName("POST /api/checkout exitoso responde 201 con orden PAID, stock descontado y carrito vacio")
     void checkout_pagoExitoso_responde201OrdenPaid() throws Exception {
         String token = registerAndLogin("Comprador Exito", nuevoEmail());
         addToCart(token, LAPTOP, 2);

@@ -137,8 +137,8 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe('CartContext (F7-4: estado global del carrito)', () => {
-  it('F7-4: sin sesión no consulta el carrito y expone estado vacío', () => {
+describe('CartContext: estado global del carrito', () => {
+  it('sin sesión no consulta el carrito y expone estado vacío', () => {
     renderProvider(null);
 
     expect(getCartMock).not.toHaveBeenCalled();
@@ -147,7 +147,7 @@ describe('CartContext (F7-4: estado global del carrito)', () => {
     expect(screen.getByTestId('loading')).toHaveTextContent('false');
   });
 
-  it('F7-4: con sesión carga el carrito y itemCount suma las cantidades', async () => {
+  it('con sesión carga el carrito y itemCount suma las cantidades', async () => {
     getCartMock.mockResolvedValue(carritoDe([item('i-1', 2), item('i-2', 3)], 500000));
     renderProvider(usuario);
 
@@ -158,7 +158,7 @@ describe('CartContext (F7-4: estado global del carrito)', () => {
     expect(getCartMock).toHaveBeenCalledTimes(1);
   });
 
-  it('F7-4: add agrega el ítem devuelto por el backend y actualiza itemCount', async () => {
+  it('add agrega el ítem devuelto por el backend y actualiza itemCount', async () => {
     getCartMock.mockResolvedValue(carritoDe([], 0));
     addCartItemMock.mockResolvedValue(carritoDe([item('i-1', 1)], 100000));
     renderProvider(usuario);
@@ -177,7 +177,7 @@ describe('CartContext (F7-4: estado global del carrito)', () => {
     });
   });
 
-  it('F7-4: update cambia la cantidad del ítem y el estado refleja la respuesta', async () => {
+  it('update cambia la cantidad del ítem y el estado refleja la respuesta', async () => {
     getCartMock.mockResolvedValue(carritoDe([item('i-1', 1)], 100000));
     updateCartItemMock.mockResolvedValue(carritoDe([item('i-1', 5)], 500000));
     renderProvider(usuario);
@@ -196,7 +196,7 @@ describe('CartContext (F7-4: estado global del carrito)', () => {
     });
   });
 
-  it('F7-4: remove elimina el ítem y el estado refleja la respuesta', async () => {
+  it('remove elimina el ítem y el estado refleja la respuesta', async () => {
     getCartMock.mockResolvedValue(carritoDe([item('i-1', 1)], 100000));
     removeCartItemMock.mockResolvedValue(carritoDe([], 0));
     renderProvider(usuario);
@@ -215,7 +215,7 @@ describe('CartContext (F7-4: estado global del carrito)', () => {
     });
   });
 
-  it('F7-4: error de red al cargar expone mensaje visible en el estado error', async () => {
+  it('error de red al cargar expone mensaje visible en el estado error', async () => {
     getCartMock.mockRejectedValue(new Error('network down'));
     renderProvider(usuario);
 
@@ -228,7 +228,7 @@ describe('CartContext (F7-4: estado global del carrito)', () => {
     expect(screen.getByTestId('loading')).toHaveTextContent('false');
   });
 
-  it('F7-4: ApiError del backend se muestra textualmente en el estado error', async () => {
+  it('ApiError del backend se muestra textualmente en el estado error', async () => {
     const { ApiError } = await import('../../api/client');
     getCartMock.mockRejectedValue(
       new ApiError({
@@ -245,7 +245,7 @@ describe('CartContext (F7-4: estado global del carrito)', () => {
     });
   });
 
-  it('F7-4: race guard descarta la respuesta obsoleta de la petición anterior', async () => {
+  it('race guard descarta la respuesta obsoleta de la petición anterior', async () => {
     const controlado = getCartPendiente();
     renderProvider(usuario);
 
@@ -273,7 +273,7 @@ describe('CartContext (F7-4: estado global del carrito)', () => {
     expect(screen.getByTestId('subtotal')).toHaveTextContent('200000');
   });
 
-  it('F7-4: cambio de sesión a null vacía el carrito y cancela cargas previas', async () => {
+  it('cambio de sesión a null vacía el carrito y cancela cargas previas', async () => {
     const controlado = getCartPendiente();
     const { unmount } = renderProvider(usuario);
 

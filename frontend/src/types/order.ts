@@ -30,7 +30,7 @@ export interface CheckoutConfig {
   currency: string;
 }
 
-/** Ítem de una orden; denormaliza nombre y precio (decisión §3). */
+/** Ítem de una orden; denormaliza nombre y precio. */
 export interface OrderItemResponse {
   productId: string;
   productName: string;

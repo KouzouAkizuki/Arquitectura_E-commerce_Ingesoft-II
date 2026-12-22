@@ -1,13 +1,9 @@
 /**
- * F-0.4 — AuthContext: sesión global (JWT + perfil) (§7.2 de arquitectura.md).
- *
- * Única fuente de verdad de la sesión en el frontend (DRY, §8):
- * - Persiste el JWT (clave `TOKEN_STORAGE_KEY` de `api/client.ts`) y el perfil
- *   en localStorage.
- * - Al montar: si hay token, lo valida con `GET /users/me`; ante 401 limpia la
- *   sesión (el interceptor de `api/client.ts` además redirige a `/login`).
- * - Expone `user`, `loading`, `login` y `logout` (consumo vía `useAuth`, F-0.4).
- *
+ * AuthContext: sesión global (JWT + perfil).
+ * Única fuente de verdad de la sesión en el frontend:
+ * - Persiste el JWT (clave `TOKEN_STORAGE_KEY` de `api/client.ts`) y el perfil en localStorage.
+ * - Al montar: si hay token, lo valida con `GET /users/me`; ante 401 limpia la sesión.
+ * - Expone `user`, `loading`, `login` y `logout` (consumo vía `useAuth`).
  * El perfil cacheado permite pintar la UI sin esperar la red; el resultado de
  * `GET /users/me` siempre prevalece porque es el perfil vigente en el backend.
  */

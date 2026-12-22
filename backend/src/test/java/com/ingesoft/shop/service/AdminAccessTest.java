@@ -31,7 +31,7 @@ class AdminAccessTest {
     private ObjectMapper objectMapper;
 
     @Test
-    @DisplayName("R2: usuario común sobre /api/admin/** recibe 403 FORBIDDEN en formato ApiError")
+    @DisplayName("usuario común sobre /api/admin/** recibe 403 FORBIDDEN en formato ApiError")
     void usuarioComun_sobreRutasAdmin_recibe403() throws Exception {
         String userToken = login("user@demo.com", "User123!");
 
@@ -62,7 +62,7 @@ class AdminAccessTest {
     }
 
     @Test
-    @DisplayName("R2: un ADMIN accede a /api/admin/products (contraste de rol)")
+    @DisplayName("un ADMIN accede a /api/admin/products (contraste de rol)")
     void admin_sobreRutasAdmin_accede() throws Exception {
         String adminToken = login("admin@demo.com", "Admin123!");
 
@@ -73,7 +73,7 @@ class AdminAccessTest {
     }
 
     @Test
-    @DisplayName("R1: ruta admin sin token responde 401 (no 403)")
+    @DisplayName("ruta admin sin token responde 401 (no 403)")
     void sinToken_sobreRutasAdmin_recibe401() throws Exception {
         mockMvc.perform(get("/api/admin/products"))
             .andExpect(status().isUnauthorized())

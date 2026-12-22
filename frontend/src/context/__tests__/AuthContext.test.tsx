@@ -67,8 +67,8 @@ beforeEach(() => {
   window.localStorage.clear();
 });
 
-describe('AuthContext (F7-4: sesión global JWT + perfil)', () => {
-  it('F7-4: sin token al montar, no hay sesión y no se consulta /users/me', async () => {
+describe('AuthContext: sesión global JWT + perfil', () => {
+  it('sin token al montar, no hay sesión y no se consulta /users/me', async () => {
     renderProvider();
 
     await waitFor(() => {
@@ -78,7 +78,7 @@ describe('AuthContext (F7-4: sesión global JWT + perfil)', () => {
     expect(getMeMock).not.toHaveBeenCalled();
   });
 
-  it('F7-4: login persiste token y perfil en localStorage y actualiza el estado', async () => {
+  it('login persiste token y perfil en localStorage y actualiza el estado', async () => {
     const respuesta: LoginResponse = { token: 'jwt-nuevo', user: perfil };
     loginApiMock.mockResolvedValue(respuesta);
     renderProvider();
@@ -92,7 +92,7 @@ describe('AuthContext (F7-4: sesión global JWT + perfil)', () => {
     expect(screen.getByTestId('user')).toHaveTextContent('ana@demo.com');
   });
 
-  it('F7-4: logout limpia token y perfil de localStorage y el estado', async () => {
+  it('logout limpia token y perfil de localStorage y el estado', async () => {
     window.localStorage.setItem(TOKEN_STORAGE_KEY, 'jwt-existente');
     window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(perfil));
     getMeMock.mockResolvedValue(perfil);
@@ -111,7 +111,7 @@ describe('AuthContext (F7-4: sesión global JWT + perfil)', () => {
     expect(screen.getByTestId('user')).toHaveTextContent('sin-sesion');
   });
 
-  it('F7-4: con token persistido, valida con GET /users/me y prevalece el perfil del backend', async () => {
+  it('con token persistido, valida con GET /users/me y prevalece el perfil del backend', async () => {
     window.localStorage.setItem(TOKEN_STORAGE_KEY, 'jwt-existente');
     window.localStorage.setItem(
       PROFILE_STORAGE_KEY,
@@ -129,7 +129,7 @@ describe('AuthContext (F7-4: sesión global JWT + perfil)', () => {
     expect(window.localStorage.getItem(PROFILE_STORAGE_KEY)).toBe(JSON.stringify(fresh));
   });
 
-  it('F7-4: 401 en GET /users/me limpia token y perfil', async () => {
+  it('401 en GET /users/me limpia token y perfil', async () => {
     window.localStorage.setItem(TOKEN_STORAGE_KEY, 'jwt-expirado');
     window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(perfil));
     getMeMock.mockRejectedValue(
@@ -151,7 +151,7 @@ describe('AuthContext (F7-4: sesión global JWT + perfil)', () => {
     expect(screen.getByTestId('user')).toHaveTextContent('sin-sesion');
   });
 
-  it('F7-4: error 500 en GET /users/me conserva el token y el perfil cacheado', async () => {
+  it('error 500 en GET /users/me conserva el token y el perfil cacheado', async () => {
     window.localStorage.setItem(TOKEN_STORAGE_KEY, 'jwt-existente');
     window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(perfil));
     getMeMock.mockRejectedValue(new Error('fallo de red'));
@@ -165,7 +165,7 @@ describe('AuthContext (F7-4: sesión global JWT + perfil)', () => {
     expect(window.localStorage.getItem(PROFILE_STORAGE_KEY)).not.toBeNull();
   });
 
-  it('F7-4: perfil corrupto en localStorage se ignora (null) sin romperse', async () => {
+  it('perfil corrupto en localStorage se ignora (null) sin romperse', async () => {
     window.localStorage.setItem(TOKEN_STORAGE_KEY, 'jwt-existente');
     window.localStorage.setItem(PROFILE_STORAGE_KEY, '{json-invalido');
     getMeMock.mockResolvedValue(perfil);
@@ -179,7 +179,7 @@ describe('AuthContext (F7-4: sesión global JWT + perfil)', () => {
     expect(window.localStorage.getItem(PROFILE_STORAGE_KEY)).toBe(JSON.stringify(perfil));
   });
 
-  it('F7-4: perfil cacheado con forma inválida (rol desconocido) no se pinta', async () => {
+  it('perfil cacheado con forma inválida (rol desconocido) no se pinta', async () => {
     window.localStorage.setItem(TOKEN_STORAGE_KEY, 'jwt-existente');
     window.localStorage.setItem(
       PROFILE_STORAGE_KEY,
@@ -196,7 +196,7 @@ describe('AuthContext (F7-4: sesión global JWT + perfil)', () => {
     expect(screen.getByTestId('user')).toHaveTextContent('ana@demo.com');
   });
 
-  it('F7-4: AuthContext sin proveedor lanza un error explícito', () => {
+  it('AuthContext sin proveedor lanza un error explícito', () => {
     function FueraDelProveedor(): JSX.Element {
       useAuthContext();
       return <div />;

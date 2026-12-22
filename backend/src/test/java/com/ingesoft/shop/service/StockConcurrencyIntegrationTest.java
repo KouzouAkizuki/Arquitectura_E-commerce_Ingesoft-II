@@ -74,7 +74,7 @@ class StockConcurrencyIntegrationTest {
     private OrderRepository orderRepository;
 
     @RepeatedTest(REPS)
-    @DisplayName("F5-3 E1: dos checkouts concurrentes sobre stock=4 dejan exactamente un exito y stock=2")
+    @DisplayName("dos checkouts concurrentes sobre stock=4 dejan exactamente un exito y stock=2")
     void dosCheckoutsConcurrentes_sobreStockCuatro_soloUnoGana() throws Exception {
         Fixture fixture = prepararFixture(4);
 
@@ -115,7 +115,7 @@ class StockConcurrencyIntegrationTest {
     }
 
     @RepeatedTest(REPS)
-    @DisplayName("F5-3 E2: checkout concurrente con cancelacion deja el stock final igual al inicial")
+    @DisplayName("checkout concurrente con cancelacion deja el stock final igual al inicial")
     void checkoutConcurrente_conCancelacion_stockFinalIgualAlInicial() throws Exception {
         Fixture fixture = prepararFixture(4);
 
@@ -150,7 +150,7 @@ class StockConcurrencyIntegrationTest {
     }
 
     @RepeatedTest(REPS)
-    @DisplayName("F5-3 E3: add-to-cart concurrente no decrementa el stock (solo el checkout lo hace)")
+    @DisplayName("add-to-cart concurrente no decrementa el stock (solo el checkout lo hace)")
     void addToCartConcurrente_noDecrementaStock() throws Exception {
         Fixture fixture = prepararFixture(10);
 
