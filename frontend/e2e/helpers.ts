@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
+import { productSlug } from '../src/utils/slug';
+
 import { API_BASE_URL } from './e2e-env';
 
 export const PRODUCTO_ALTO_STOCK = 'Teclado Mecanico RGB';
@@ -20,13 +22,7 @@ export async function loginComo(page: Page, email: string, password: string): Pr
 }
 
 export function tarjetaProducto(page: Page, nombre: string): Locator {
-  const slug = nombre
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '');
-  return page.getByTestId(`product-card-${slug}`);
+  return page.getByTestId(`product-card-${productSlug(nombre)}`);
 }
 
 export async function esperarCatalogoListo(page: Page): Promise<void> {

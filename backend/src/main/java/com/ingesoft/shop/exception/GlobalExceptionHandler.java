@@ -123,7 +123,7 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Respaldo 403
+     * Cualquier {@code AccessDeniedException} no cubierta por {@code @PreAuthorize} se mapea a 403.
      */
     @ExceptionHandler(AccessDeniedException.class)
     public void handleAccessDenied(AccessDeniedException ex, HttpServletResponse response) throws IOException {
@@ -131,7 +131,7 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Respaldo 401
+     * Cualquier {@code AuthenticationException} se mapea a 401.
      */
     @ExceptionHandler(AuthenticationException.class)
     public void handleAuthentication(AuthenticationException ex, HttpServletResponse response) throws IOException {
@@ -139,7 +139,7 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Ultima linea de defensa 500
+     * Última línea de defensa: cualquier excepción no controlada se mapea a 500.
      */
     @ExceptionHandler(Exception.class)
     public void handleUnexpected(Exception ex, HttpServletRequest request, HttpServletResponse response)

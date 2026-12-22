@@ -67,9 +67,9 @@ interface TransitionAction {
 }
 
 /**
- * Transiciones válidas según la máquina de estados de la orden:
- * PENDING → CANCELLED; PAID → SHIPPED | CANCELLED; SHIPPED → DELIVERED.
- * El stock solo se restituye en PAID → CANCELLED.
+ * Acciones disponibles por estado. Las transiciones válidas y la restitución
+ * de stock solo en PAID → CANCELLED viven en el backend:
+ * `OrderAdminServiceImpl.validateTransition` es la fuente canónica.
  */
 function getActions(order: OrderResponse): TransitionAction[] {
   switch (order.status) {

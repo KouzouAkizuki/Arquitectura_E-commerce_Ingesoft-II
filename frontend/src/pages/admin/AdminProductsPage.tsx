@@ -69,7 +69,7 @@ export const AdminProductsPage: FC = () => {
 
   const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({});
   const [stockErrors, setStockErrors] = useState<Record<string, string>>({});
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionInProgressId, setActionInProgressId] = useState<string | null>(null);
 
   const requestIdRef = useRef(0);
 
@@ -238,7 +238,7 @@ export const AdminProductsPage: FC = () => {
       return;
     }
 
-    setBusyId(product.id);
+    setActionInProgressId(product.id);
     setActionError(null);
     setSuccess(null);
     adminAdjustStock(product.id, { stock: value })
@@ -251,7 +251,7 @@ export const AdminProductsPage: FC = () => {
         setActionError(errorMessage(err, 'Ocurrió un error inesperado al ajustar el stock.'));
       })
       .finally(() => {
-        setBusyId(null);
+        setActionInProgressId(null);
       });
   };
 
@@ -264,7 +264,7 @@ export const AdminProductsPage: FC = () => {
       return;
     }
 
-    setBusyId(product.id);
+    setActionInProgressId(product.id);
     setActionError(null);
     setSuccess(null);
     adminDeactivateProduct(product.id)
@@ -276,7 +276,7 @@ export const AdminProductsPage: FC = () => {
         setActionError(errorMessage(err, 'Ocurrió un error inesperado al desactivar el producto.'));
       })
       .finally(() => {
-        setBusyId(null);
+        setActionInProgressId(null);
       });
   };
 
@@ -414,13 +414,13 @@ export const AdminProductsPage: FC = () => {
                             aria-label={`Stock de ${product.name}`}
                             value={stockDraft}
                             onChange={(event) => handleStockChange(product.id, event.target.value)}
-                            disabled={busyId !== null}
+                            disabled={actionInProgressId !== null}
                           />
                           <button
                             type="button"
                             className={styles.rowButton}
                             onClick={() => handleSaveStock(product)}
-                            disabled={busyId !== null || !stockChanged}
+                            disabled={actionInProgressId !== null || !stockChanged}
                           >
                             Guardar
                           </button>
@@ -447,7 +447,7 @@ export const AdminProductsPage: FC = () => {
                             type="button"
                             className={styles.rowButton}
                             onClick={() => openEdit(product)}
-                            disabled={busyId !== null}
+                            disabled={actionInProgressId !== null}
                           >
                             Editar
                           </button>
@@ -456,7 +456,7 @@ export const AdminProductsPage: FC = () => {
                               type="button"
                               className={`${styles.rowButton} ${styles.dangerButton}`}
                               onClick={() => handleDeactivate(product)}
-                              disabled={busyId !== null}
+                              disabled={actionInProgressId !== null}
                             >
                               Desactivar
                             </button>

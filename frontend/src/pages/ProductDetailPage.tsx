@@ -18,12 +18,13 @@ const dateFormatter = new Intl.DateTimeFormat('es-CO', {
 
 const ADD_FEEDBACK_MS = 2000;
 
-function clampQuantity(value: number, max: number): number {
-  const upper = Math.max(1, Math.trunc(max));
+function clampQuantity(value: number, min: number, max: number): number {
+  const lower = Math.trunc(min);
+  const upper = Math.max(lower, Math.trunc(max));
   if (!Number.isFinite(value)) {
-    return 1;
+    return lower;
   }
-  return Math.min(Math.max(1, Math.trunc(value)), upper);
+  return Math.min(Math.max(lower, Math.trunc(value)), upper);
 }
 
 export const ProductDetailPage: FC = () => {
@@ -102,7 +103,7 @@ export const ProductDetailPage: FC = () => {
   const maxQuantity = product !== null ? Math.max(1, product.stock) : 1;
 
   const handleQuantityChange = (event: ChangeEvent<HTMLInputElement>): void => {
-    setQuantity(clampQuantity(event.target.valueAsNumber, maxQuantity));
+    setQuantity(clampQuantity(event.target.valueAsNumber, 1, maxQuantity));
     setAdded(false);
     setAddError(null);
   };

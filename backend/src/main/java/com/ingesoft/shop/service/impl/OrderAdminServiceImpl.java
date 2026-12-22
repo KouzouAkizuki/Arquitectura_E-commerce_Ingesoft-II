@@ -24,6 +24,10 @@ import com.ingesoft.shop.repository.PaymentRepository;
 import com.ingesoft.shop.repository.ProductRepository;
 import com.ingesoft.shop.service.IOrderAdminService;
 
+/**
+ * Servicio de administración de órdenes: aplica la máquina de estados de la orden y
+ * repone el stock cuando una orden pagada se cancela.
+ */
 @Service
 public class OrderAdminServiceImpl implements IOrderAdminService {
 
@@ -98,7 +102,6 @@ public class OrderAdminServiceImpl implements IOrderAdminService {
         }
         product.setStock(product.getStock() + item.getQuantity());
     }
-
 
     private Order findOrderWithItems(UUID id) {
         return orderRepository.findWithItemsById(id)

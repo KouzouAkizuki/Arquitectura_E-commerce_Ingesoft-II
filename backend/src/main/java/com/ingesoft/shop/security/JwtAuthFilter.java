@@ -22,7 +22,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Filtro de autenticacion JWT por peticion
+ * Filtro de autenticación JWT por petición.
  */
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
@@ -52,9 +52,6 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
-    /**
-     * Extrae el token del header
-     */
     private String resolveToken(HttpServletRequest request) {
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
         if (header != null && header.startsWith(BEARER_PREFIX)) {
@@ -63,9 +60,6 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         return null;
     }
 
-    /**
-     * Autentica la peticion a partir del token.
-     */
     private void authenticate(HttpServletRequest request, String token) {
         jwtTokenProvider.parseAndValidate(token).ifPresentOrElse(
                 claims -> authenticateWithClaims(request, claims),

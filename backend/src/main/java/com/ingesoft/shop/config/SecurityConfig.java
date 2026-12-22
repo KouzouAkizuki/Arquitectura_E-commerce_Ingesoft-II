@@ -88,7 +88,7 @@ public class SecurityConfig {
     }
 
     /**
-     * API REST stateless
+     * La API es stateless y sin CSRF; CORS habilitado para el dev server.
      */
     private void disableCsrfAndEnableCors(HttpSecurity http) throws Exception {
         http.csrf(AbstractHttpConfigurer::disable)

@@ -16,6 +16,10 @@ import io.jsonwebtoken.security.Keys;
 import jakarta.annotation.PostConstruct;
 import javax.crypto.SecretKey;
 
+/**
+ * Proveedor de tokens JWT firmados con HS256; falla rápido si el secreto es
+ * ausente o mide menos de 32 bytes.
+ */
 @Component
 public class JwtTokenProvider {
 
@@ -53,7 +57,6 @@ public class JwtTokenProvider {
                 .signWith(signingKey)
                 .compact();
     }
-
 
     public Optional<Claims> parseAndValidate(String jwt) {
         try {

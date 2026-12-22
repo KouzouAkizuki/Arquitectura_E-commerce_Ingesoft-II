@@ -1,3 +1,6 @@
+/**
+ * CartContext: estado global del carrito (ítems, subtotal y acciones vía API).
+ */
 import {
   createContext,
   useCallback,
@@ -50,6 +53,7 @@ export const CartProvider: FC<CartProviderProps> = ({ children }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Descarta respuestas de cargas obsoletas.
   const requestIdRef = useRef(0);
 
   const loadCart = useCallback((): void => {

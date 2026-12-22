@@ -5,19 +5,11 @@ import { ApiError } from '../api/client';
 import { useAuth } from '../hooks/useAuth';
 import { useCart } from '../hooks/useCart';
 import type { ProductResponse } from '../types/product';
+import { productSlug } from '../utils/slug';
 
 import styles from '../styles/ProductCard.module.css';
 
 const LOW_STOCK_THRESHOLD = 3;
-
-function slugDelNombre(nombre: string): string {
-  return nombre
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '');
-}
 
 /** Duración del feedback de éxito sobre el botón (ms). */
 const ADD_FEEDBACK_MS = 2000;
@@ -110,7 +102,7 @@ export const ProductCard: FC<ProductCardProps> = ({ product }) => {
   };
 
   return (
-    <article className={styles.card} data-testid={`product-card-${slugDelNombre(product.name)}`}>
+    <article className={styles.card} data-testid={`product-card-${productSlug(product.name)}`}>
       <Link to={`/product/${product.id}`} className={styles.media} tabIndex={-1} aria-hidden="true">
         {product.imageUrl && !imageFailed ? (
           <img

@@ -56,9 +56,7 @@ export async function adminOrderDetail(id: string): Promise<OrderDetailResponse>
   return data;
 }
 
-/**
- * Avanza el estado de una orden según las transiciones válidas
- */
+/** Envía una transición de estado al backend; la validez la decide la máquina de estados del servidor. */
 export async function adminUpdateOrderStatus(
   id: string,
   request: UpdateOrderStatusRequest,

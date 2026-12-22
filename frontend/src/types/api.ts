@@ -26,6 +26,7 @@ export type ErrorCode =
   | 'VALIDATION_ERROR'
   | 'NOT_FOUND'
   | 'METHOD_NOT_ALLOWED'
+  | 'USER_NOT_FOUND'
   | 'INTERNAL_ERROR';
 
 /** `Sort` de Spring Data (serializado dentro de `Page`). */
