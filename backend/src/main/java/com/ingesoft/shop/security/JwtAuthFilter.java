@@ -63,6 +63,15 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         return null;
     }
 
+    /**
+     * Autentica la peticion a partir del token.
+     */
+    private void authenticate(HttpServletRequest request, String token) {
+        jwtTokenProvider.parseAndValidate(token).ifPresentOrElse(
+                claims -> authenticateWithClaims(request, claims),
+                () -> LOGGER.debug("Token JWT invalido o expirado; la peticion continua sin autenticar."));
+    }
+
     private void authenticateWithClaims(HttpServletRequest request, Claims claims) {
         String email = claims.getSubject();
         UserDetails userDetails;

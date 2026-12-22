@@ -218,4 +218,36 @@ class CheckoutServiceTest {
         verify(orderRepository, never()).save(any(Order.class));
         verify(paymentService, never()).process(any(), any(), any());
     }
+
+    @Test
+    @DisplayName("F7-1: producto que ya no existe en checkout lanza PRODUCT_NOT_FOUND")
+    void checkout_productoInexistente_lanzaProductNotFound() {
+        CartItem item = addCartItem(1, new BigDecimal("120.00"));
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        when(cartRepository.findByUserIdForUpdate(any())).thenReturn(Optional.of(cart));
+        when(cartItemRepository.findByCartIdForUpdate(any())).thenReturn(List.of(item));
+        when(productRepository.findByIdForUpdate(any())).thenReturn(null);
+        stubTransactionCallback();
+        CheckoutRequest request = new CheckoutRequest("Calle 1 # 2-3", PAYMENT_DATA);
+
+        BusinessException ex = catchThrowableOfType(() -> service.checkout(EMAIL, request),
+                BusinessException.class);
+
+        assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.PRODUCT_NOT_FOUND);
+        verify(orderRepository, never()).save(any(Order.class));
+        verify(paymentService, never()).process(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("F7-1: si la transaccion no devuelve resultado se lanza IllegalStateException")
+    void checkout_resultadoNulo_lanzaIllegalState() {
+        when(transactionTemplate.execute(any(TransactionCallback.class))).thenReturn(null);
+        CheckoutRequest request = new CheckoutRequest("Calle 1 # 2-3", PAYMENT_DATA);
+
+        IllegalStateException ex = catchThrowableOfType(() -> service.checkout(EMAIL, request),
+                IllegalStateException.class);
+
+        assertThat(ex.getMessage()).contains("El checkout no devolvió ningún resultado");
+        verify(paymentService, never()).process(any(), any(), any());
+    }
 }

@@ -157,7 +157,7 @@ export const CheckoutPage: FC = () => {
         shippingAddress: form.shippingAddress.trim(),
         payment: {
           method: form.method,
-          cardNumber: form.cardNumber,
+          cardNumber: form.cardNumber.replace(/\D/g, ''),
           cardholderName: form.cardholderName.trim() || null,
         },
       });
@@ -169,8 +169,6 @@ export const CheckoutPage: FC = () => {
           ? err.message
           : 'Ocurrió un error inesperado. Inténtelo de nuevo.';
       if (err instanceof ApiError && err.code === 'PAYMENT_DECLINED') {
-        // F5-2: el numero de orden llega estructurado en el body del error;
-        // el regex queda solo como fallback para backends sin el campo.
         setDecline({
           message,
           orderNumber: err.declinedOrderNumber ?? extractDeclinedOrderNumber(message),

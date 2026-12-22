@@ -21,6 +21,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.ingesoft.shop.dto.request.LoginRequest;
 import com.ingesoft.shop.dto.request.RegisterRequest;
+import com.ingesoft.shop.dto.request.UpdateProfileRequest;
 import com.ingesoft.shop.dto.response.LoginResponse;
 import com.ingesoft.shop.dto.response.UserResponse;
 import com.ingesoft.shop.entity.User;
@@ -135,5 +136,61 @@ class AuthServiceTest {
         assertThat(response.user().email()).isEqualTo(EMAIL);
         assertThat(response.user().name()).isEqualTo("Ana");
         assertThat(response.user().role()).isEqualTo(Role.USER);
+    }
+
+    @Test
+    @DisplayName("F7-1: me() devuelve el perfil resuelto por email")
+    void me_emailExistente_devuelvePerfil() {
+        User user = new User("Ana", EMAIL, BCRYPT_HASH, Role.USER);
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+
+        UserResponse response = service.me(EMAIL);
+
+        assertThat(response.email()).isEqualTo(EMAIL);
+        assertThat(response.name()).isEqualTo("Ana");
+    }
+
+    @Test
+    @DisplayName("F7-1: updateProfile con email nuevo que ya existe lanza EMAIL_ALREADY_REGISTERED")
+    void updateProfile_emailNuevoYaRegistrado_lanzaConflicto() {
+        User user = new User("Ana", EMAIL, BCRYPT_HASH, Role.USER);
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        when(userRepository.existsByEmail("otro@demo.com")).thenReturn(true);
+        UpdateProfileRequest request = new UpdateProfileRequest("Ana", "otro@demo.com", null);
+
+        BusinessException ex = catchThrowableOfType(
+                () -> service.updateProfile(EMAIL, request), BusinessException.class);
+
+        assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.EMAIL_ALREADY_REGISTERED);
+        verify(passwordEncoder, never()).encode(any());
+    }
+
+    @Test
+    @DisplayName("F7-1: updateProfile con password nueva rehashea la contrasena")
+    void updateProfile_passwordNueva_rehasheaContrasena() {
+        User user = new User("Ana", EMAIL, BCRYPT_HASH, Role.USER);
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        when(passwordEncoder.encode("NuevaPass1!")).thenReturn("nuevo-hash");
+        UpdateProfileRequest request = new UpdateProfileRequest("Ana Actualizada", EMAIL, "NuevaPass1!");
+
+        UserResponse response = service.updateProfile(EMAIL, request);
+
+        assertThat(response.name()).isEqualTo("Ana Actualizada");
+        assertThat(user.getPasswordHash()).isEqualTo("nuevo-hash");
+        verify(passwordEncoder).encode("NuevaPass1!");
+    }
+
+    @Test
+    @DisplayName("F7-1: updateProfile con password en blanco conserva el hash anterior")
+    void updateProfile_passwordEnBlanco_conservaHashAnterior() {
+        User user = new User("Ana", EMAIL, BCRYPT_HASH, Role.USER);
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        UpdateProfileRequest request = new UpdateProfileRequest("Ana", EMAIL, "");
+
+        UserResponse response = service.updateProfile(EMAIL, request);
+
+        assertThat(response.name()).isEqualTo("Ana");
+        assertThat(user.getPasswordHash()).isEqualTo(BCRYPT_HASH);
+        verify(passwordEncoder, never()).encode(any());
     }
 }

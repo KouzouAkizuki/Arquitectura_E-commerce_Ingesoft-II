@@ -11,6 +11,8 @@ import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -30,6 +32,8 @@ import org.springframework.data.domain.Sort;
 import com.ingesoft.shop.dto.request.ProductRequest;
 import com.ingesoft.shop.dto.response.ProductResponse;
 import com.ingesoft.shop.entity.Product;
+import com.ingesoft.shop.exception.BusinessException;
+import com.ingesoft.shop.exception.ErrorCode;
 import com.ingesoft.shop.repository.ProductRepository;
 import com.ingesoft.shop.service.impl.ProductAdminServiceImpl;
 import com.ingesoft.shop.service.impl.ProductServiceImpl;
@@ -158,5 +162,31 @@ class ProductServiceTest {
         Pageable admin = captor.getAllValues().get(1);
         assertThat(publico.getSort()).isEqualTo(admin.getSort());
         assertThat(publico.getSort()).isEqualTo(Sort.by(Sort.Direction.ASC, "price"));
+    }
+
+    @Test
+    @DisplayName("F7-1: getById de un producto inexistente lanza PRODUCT_NOT_FOUND")
+    void getById_inexistente_lanzaProductNotFound() {
+        UUID id = UUID.randomUUID();
+        when(productRepository.findById(id)).thenReturn(Optional.empty());
+
+        BusinessException ex = org.assertj.core.api.Assertions.catchThrowableOfType(
+                () -> publicService.getById(id), BusinessException.class);
+
+        assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.PRODUCT_NOT_FOUND);
+    }
+
+    @Test
+    @DisplayName("F7-1: getById de un producto no disponible lanza PRODUCT_NOT_FOUND")
+    void getById_noDisponible_lanzaProductNotFound() {
+        Product noDisponible = new Product("Monitor", "Monitor 27\"",
+                new BigDecimal("1200000.00"), 5, null);
+        noDisponible.setAvailable(false);
+        when(productRepository.findById(any())).thenReturn(Optional.of(noDisponible));
+
+        BusinessException ex = org.assertj.core.api.Assertions.catchThrowableOfType(
+                () -> publicService.getById(noDisponible.getId()), BusinessException.class);
+
+        assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.PRODUCT_NOT_FOUND);
     }
 }
