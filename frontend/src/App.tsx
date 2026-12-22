@@ -16,15 +16,17 @@ import { ProductDetailPage } from './pages/ProductDetailPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { RegisterPage } from './pages/RegisterPage';
 
+import styles from './styles/Page.module.css';
+
 interface PlaceholderPageProps {
   title: string;
   description: string;
 }
 
 const PlaceholderPage: FC<PlaceholderPageProps> = ({ title, description }) => (
-  <section className="page">
-    <h1>{title}</h1>
-    <p className="page__description">{description}</p>
+  <section className={styles.page}>
+    <h1 className={styles.title}>{title}</h1>
+    <p className={styles.description}>{description}</p>
   </section>
 );
 

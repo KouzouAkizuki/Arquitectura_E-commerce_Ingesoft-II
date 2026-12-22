@@ -1,0 +1,99 @@
+# =============================================================================
+# CI — matriz Windows/Linu
+#
+# Politicas:
+#   - fail-fast: false -> siempre se ven los dos sistemas operativos.
+#   - El job E2E (Playwright) vive en e2e.yml: se dispara en push a main y en
+#     cron nocturno, NO en cada PR (tarda ~2-4 min y levanta dos servidores).
+#   - `prettier --check` se omite a proposito: el baseline de formato esta
+#     pendiente de resolucion. 
+# =============================================================================
+name: CI
+
+on:
+  push:
+    branches: [main, refactor]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (JDK 17) ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      # `mvn` del setup-java en lugar de ./mvnw: evita depender del bit
+      # ejecutable del wrapper en Linux (F8-4 lo deja resuelto igualmente).
+      - name: Build + tests + checkstyle + jacoco
+        run: mvn -B -ntp verify
+        working-directory: backend
+
+      - name: Upload JaCoCo report
+        if: matrix.os == 'ubuntu-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report
+          path: backend/target/site/jacoco
+          if-no-files-found: error
+
+  frontend:
+    name: Frontend (Node 20) ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint (ESLint)
+        run: npm run lint
+
+      - name: Type check (tsc)
+        run: npx tsc --noEmit
+
+      - name: Unit tests + coverage
+        run: npx vitest run --coverage
+
+      - name: Build
+        run: npm run build
+
+      - name: Upload coverage artifact
+        if: matrix.os == 'ubuntu-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: frontend/coverage
+          if-no-files-found: ignore

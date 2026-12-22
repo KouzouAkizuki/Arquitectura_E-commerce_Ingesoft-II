@@ -1,0 +1,51 @@
+# =============================================================================
+# CodeQL — analisis de seguridad
+#
+# Cobertura: Java (backend) y JavaScript/TypeScript (frontend).
+# =============================================================================
+name: CodeQL
+
+on:
+  push:
+    branches: [main, refactor]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [java-javascript-typescript]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        if: matrix.language == 'java-javascript-typescript'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.language == 'java-javascript-typescript' && 'manual' || 'none' }}
+
+      # CodeQL necesita el codigo compilado para el analisis de Java; el build
+      # se salta las pruebas para no duplicar trabajo.
+      - name: Build (for CodeQL)
+        if: matrix.language == 'java-javascript-typescript'
+        run: mvn -B -ntp -DskipTests verify
+        working-directory: backend
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:${{ matrix.language }}

@@ -93,7 +93,8 @@ generado por [`GlobalExceptionHandler.java`](../backend/src/main/java/com/ingeso
   "status": 409,
   "code": "EMAIL_ALREADY_REGISTERED",
   "message": "El email user@demo.com ya está registrado",
-  "timestamp": "2026-11-22T03:00:00Z"
+  "timestamp": "2026-11-22T03:00:00Z",
+  "declinedOrderNumber": null
 }
 ```
 
@@ -103,6 +104,7 @@ generado por [`GlobalExceptionHandler.java`](../backend/src/main/java/com/ingeso
 | `code` | string | Código de negocio (estable, para programar contra él) |
 | `message` | string | Mensaje legible, listo para mostrar en la UI |
 | `timestamp` | string (ISO-8601) | Momento en que se generó el error |
+| `declinedOrderNumber` | string \| null | Solo se popula en `402 PAYMENT_DECLINED`: número de orden `PENDING` creada durante el checkout rechazado, para que el cliente la recupere y reintente el pago (ver [`GET /api/orders/number/{orderNumber}`](#get-apinumberordernumber--recuperar-una-orden-pendiente-por-su-numero)). En el resto de errores viaja `null` |
 
 **Mapeo de estados HTTP** (definido en
 [`ErrorCode.java`](../backend/src/main/java/com/ingesoft/shop/exception/ErrorCode.java)):
@@ -132,7 +134,7 @@ Estado actual de [`ErrorCode.java`](../backend/src/main/java/com/ingesoft/shop/e
 | `PRODUCT_NOT_FOUND` | 404 | Producto inexistente (para el público: igual si está desactivado); al agregarlo al carrito; producto del carrito inexistente al hacer checkout |
 | `INSUFFICIENT_STOCK` | 409 | Stock insuficiente al agregar o actualizar la cantidad de un ítem del carrito; o al procesar el checkout |
 | `CART_EMPTY` | 409 | Intento de checkout con el carrito sin ítems |
-| `PAYMENT_DECLINED` | 402 | La pasarela simulada rechazó el pago; la orden queda `PENDING` (reintentable) |
+| `PAYMENT_DECLINED` | 402 | La pasarela simulada rechazó el pago; la orden queda `PENDING` (reintentable). El cuerpo del error incluye `declinedOrderNumber` con el número de orden creada (ver [`ApiError`](../backend/src/main/java/com/ingesoft/shop/exception/ApiError.java)) |
 | `UNAUTHORIZED` | 401 | Token ausente, inválido o expirado |
 | `FORBIDDEN` | 403 | Rol insuficiente para la ruta |
 | `VALIDATION_ERROR` | 400 | Validación de entrada fallida (Bean Validation / parámetros) |
@@ -761,16 +763,22 @@ curl -X POST http://localhost:8080/api/checkout \
 ```
 
 **Respuesta `402 PAYMENT_DECLINED`** (la orden `PENDING` y el pago `FAILED`
-quedan persistidos; el `message` incluye el `orderNumber` para el reintento):
+quedan persistidos; el campo estructurado `declinedOrderNumber` trae el
+`orderNumber` para el reintento, y el `message` lo incluye también en texto):
 
 ```json
 {
   "status": 402,
   "code": "PAYMENT_DECLINED",
   "message": "El pago fue rechazado. La orden ORD-1A2B3C4D quedó PENDING; reintente el pago con ese número de orden.",
-  "timestamp": "2026-11-22T03:00:00Z"
+  "timestamp": "2026-11-22T03:00:00Z",
+  "declinedOrderNumber": "ORD-1A2B3C4D"
 }
 ```
+
+> El cliente puede usar `declinedOrderNumber` para recuperar la orden con
+> [`GET /api/orders/number/{orderNumber}`](#get-apinumberordernumber--recuperar-una-orden-pendiente-por-su-numero)
+> y reintentar el pago sin tener que parsear el `message`.
 
 **Errores:** `400 VALIDATION_ERROR` · `401 UNAUTHORIZED` ·
 `404 PRODUCT_NOT_FOUND` (un producto del carrito fue eliminado) ·
@@ -925,6 +933,53 @@ curl http://localhost:8080/api/orders/mine/<orderId> \
 **Errores:** `401 UNAUTHORIZED` · `404 NOT_FOUND` (token válido pero el usuario
 ya no existe) · `404 ORDER_NOT_FOUND` (orden inexistente **o** ajena al usuario
 del token)
+
+---
+
+#### `GET /api/orders/number/{orderNumber}` — recuperar una orden pendiente por su número
+
+**Parámetros de ruta:** `orderNumber` (p. ej. `ORD-1A2B3C4D`)
+
+Permite recuperar la orden creada durante un checkout rechazado (`402
+PAYMENT_DECLINED`) a partir del número de orden estructurado que viaja en
+`declinedOrderNumber` del `ApiError`, sin necesidad de parsear el `message`.
+Solo expone órdenes del propio usuario (la consulta
+`findByOrderNumberAndUserId` combina ambos criterios: una orden inexistente y
+una orden ajena se responden igual, sin revelar existencias).
+
+```bash
+curl http://localhost:8080/api/orders/number/ORD-1A2B3C4D \
+  -H "Authorization: Bearer <token-user>"
+```
+
+**Respuesta `200 OK`:** `OrderResponse` (misma forma que la del checkout; sin
+el campo `payment`):
+
+```json
+{
+  "id": "b7e2c4d8-9a1f-4c3e-8d2b-5f6a7c8d9e0f",
+  "orderNumber": "ORD-1A2B3C4D",
+  "status": "PENDING",
+  "subtotal": 59800.00,
+  "shipping": 5000.00,
+  "total": 64800.00,
+  "shippingAddress": "Calle 45 # 12-30, Bogotá",
+  "createdAt": "2026-11-22T03:00:00Z",
+  "items": [
+    {
+      "productId": "00000000-0000-0000-0000-000000000105",
+      "productName": "Cable USB-C 100W",
+      "unitPrice": 29900.00,
+      "quantity": 2,
+      "lineTotal": 59800.00
+    }
+  ]
+}
+```
+
+**Errores:** `401 UNAUTHORIZED` · `404 NOT_FOUND` (token válido pero el usuario
+ya no existe) · `404 ORDER_NOT_FOUND` (número inexistente **o** orden ajena al
+usuario del token)
 
 ---
 
@@ -1157,13 +1212,19 @@ curl -X POST http://localhost:8080/api/checkout \
   "status": 402,
   "code": "PAYMENT_DECLINED",
   "message": "El pago fue rechazado. La orden ORD-1A2B3C4D quedó PENDING; reintente el pago con ese número de orden.",
-  "timestamp": "2026-11-22T03:00:00Z"
+  "timestamp": "2026-11-22T03:00:00Z",
+  "declinedOrderNumber": "ORD-1A2B3C4D"
 }
 ```
 
 La orden `PENDING` y el pago `FAILED` quedan persistidos (verificables en
 `GET /api/admin/orders?status=PENDING` y en la tabla `payments`); el stock
-**no** se descuenta.
+**no** se descuenta. El cliente recupera la orden con el número estructurado:
+
+```bash
+curl http://localhost:8080/api/orders/number/ORD-1A2B3C4D \
+  -H "Authorization: Bearer <token-user>"
+```
 
 ### 5.4 403: rol insuficiente
 

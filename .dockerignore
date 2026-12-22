@@ -1,0 +1,15 @@
+# Contexto de build Docker: excluye artefactos pesados/irrelevantes.
+**/node_modules
+**/dist
+**/build
+**/coverage
+**/target
+**/.git
+**/.github
+**/.env
+**/.env.*
+**/*.log
+**/playwright-report
+**/test-results
+**/.tmp-*
+docs/screenshots

@@ -37,18 +37,3 @@ a {
   color: var(--color-primary);
 }
 
-.page {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 2rem var(--spacing);
-}
-
-.page h1 {
-  font-size: 1.75rem;
-  margin: 0 0 0.5rem;
-}
-
-.page__description {
-  color: var(--color-text-muted);
-  margin-top: 0;
-}

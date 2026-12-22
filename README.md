@@ -2,6 +2,12 @@
 
 > **Arquitectura E-commerce Ingesoft II** — Prueba técnica FullStack, Ingeniería de Software II (Ingesoft).
 
+[![CI](https://github.com/ShryhakAkizuki/Arquitectura_E-commerce_Ingesoft-II/actions/workflows/ci.yml/badge.svg)](https://github.com/ShryhakAkizuki/Arquitectura_E-commerce_Ingesoft-II/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/ShryhakAkizuki/Arquitectura_E-commerce_Ingesoft-II/actions/workflows/codeql.yml/badge.svg)](https://github.com/ShryhakAkizuki/Arquitectura_E-commerce_Ingesoft-II/actions/workflows/codeql.yml)
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
+![Java 17](https://img.shields.io/badge/Java-17-orange)
+![Node 20](https://img.shields.io/badge/Node-20-green)
+
 E-commerce de un solo dominio (productos de tecnología) con registro de usuario,
 catálogo, carrito, checkout y pago **simulado**. El proyecto está **completo**:
 todos los módulos del enunciado están implementados, con pruebas unitarias y de
@@ -90,6 +96,14 @@ Arquitectura_E-commerce_Ingesoft-II/
 ├── package.json                  # Scripts del monorepo (npm run dev)
 ├── LICENSE
 ├── README.md
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+├── CODE_OF_CONDUCT.md
+├── docker-compose.yml            # Entorno reproducible (F8-11): Postgres + backend + frontend
+├── .dockerignore
+├── backend/Dockerfile            # Build multi-stage del backend (F8-11)
+├── frontend/Dockerfile           # Build multi-stage del frontend + nginx (F8-11)
+├── frontend/nginx.conf           # SPA + proxy /api → backend
 ├── docs/                         # Documentación del proyecto
 │   ├── api.md
 │   ├── arquitectura.md
@@ -294,28 +308,36 @@ Cree la base de datos local:
 CREATE DATABASE shop;
 ```
 
-Las credenciales de conexión están fijadas en
-[`application.yml`](backend/src/main/resources/application.yml)
-(usuario `postgres`, contraseña `admin`, host `localhost:5432`): Las cuales seran cambiadas eventualmente a variables de entorno para mayor seguridad.
+Las credenciales de conexión se configuran por **variables de entorno** (ver
+[Configuración](#configuración)); el perfil por defecto apunta a
+`jdbc:postgresql://localhost:5432/shop` con usuario `postgres`.
 
 El resto (tablas, índices, datos demo) lo crea **Flyway automáticamente** al
 iniciar el backend: no hay scripts manuales que ejecutar.
 
 > ¿Sin PostgreSQL? Use el perfil `h2` (base de datos embebida en memoria con
 > `MODE=PostgreSQL` y las mismas migraciones):
-> `mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=h2`.
+> `npm run backend:h2` (o `mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=h2`).
 
-### Variables de entorno
+### Configuración
 
-[`application.yml`](backend/src/main/resources/application.yml) expone un único
-placeholder de entorno (convención `${VAR:default}`):
+La configuración del backend se externaliza a variables de entorno
+(convención `${VAR:default}` en [`application.yml`](backend/src/main/resources/application.yml)).
+Copia [`backend/.env.example`](backend/.env.example) como base y expórtalas en
+tu shell (Maven **no** lee `.env` automáticamente).
 
 | Variable | Default | Descripción |
 |----------|---------|-------------|
-| `JWT_SECRET` | placeholder de desarrollo (64+ chars) | Clave HMAC-SHA256 con que se firman los tokens JWT. **Debe exportarse un valor propio en cualquier entorno que no sea desarrollo local** |
+| `DB_URL` | `jdbc:postgresql://localhost:5432/shop` | URL JDBC del datasource (perfil por defecto) |
+| `DB_USERNAME` | `postgres` | Usuario de la base de datos |
+| `DB_PASSWORD` | (vacío) | Contraseña de la base de datos |
+| `JWT_SECRET` | (vacío) | Clave HMAC-SHA256 (≥32 bytes) con que se firman los tokens JWT. **El perfil por defecto exige un valor propio (fail-fast); el perfil `h2` trae un secreto de prueba** |
+| `JWT_EXPIRATION_MS` | `7200000` | Expiración del token en milisegundos (2 h) |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Orígenes permitidos por CORS (separados por coma) |
+| `HIBERNATE_FORMAT_SQL` | `false` | Formatea el SQL de Hibernate en el log (diagnóstico) |
 
-El resto de la configuración (datasource, expiración del token de 2 h,
-parámetros del checkout) está fijada directamente en el `application.yml`.
+El perfil `h2` **no requiere ninguna de estas variables**: usa su propia BD en
+memoria y un secreto de prueba.
 
 ---
 
@@ -390,8 +412,41 @@ npm install   # una sola vez
 npm run dev   # levanta backend y frontend con concurrently
 ```
 
-> El script raíz `backend` usa `mvnw.cmd` (Windows); en Linux/macOS ajuste el
-> script en [package.json](package.json) a `cd backend && ./mvnw spring-boot:run`.
+> El script raíz `backend` usa [`scripts/run-backend.mjs`](scripts/run-backend.mjs),
+> un launcher Node que resuelve el wrapper correcto según la plataforma
+> (`mvnw.cmd` en Windows, `./mvnw` en Linux/macOS), de modo que `npm run dev`
+> funciona **sin dependencias de shell** en ambos sistemas operativos. Para
+> arrancar solo el backend con base en memoria: `npm run backend:h2`.
+
+### 4. Alternativa: Docker Compose (entorno reproducible, F8-11)
+
+Si prefiere no instalar JDK/Node/PostgreSQL, el [`docker-compose.yml`](docker-compose.yml)
+levanta el stack completo (Postgres 15 + backend + frontend servido por nginx,
+que proxea `/api` al backend) con un solo comando:
+
+```bash
+docker compose up --build
+```
+
+| Servicio | URL en el host | Notas |
+|----------|----------------|-------|
+| Frontend | <http://localhost:5174> | nginx sirve la SPA y proxea `/api` → backend (misma red del compose) |
+| Backend | <http://localhost:8081/api> | host `8081` → contenedor `8080` (evita choques con un stack local) |
+| Postgres | `localhost:5432` | `shop` / `shop` / `shop`; datos en el volumen `db_data` |
+
+Los puertos del host son `8081`/`5174` a propósito: en esta máquina existen
+servicios previos en `8080`/`5173`; ajústelos en `docker-compose.yml` si su
+entorno no los ocupa. El build del frontend fijó `VITE_API_URL=/api`, de modo
+que la SPA llama al mismo origen y no depende de CORS ni de puertos del host.
+
+Verificación rápida:
+
+```bash
+docker compose up --build -d
+curl http://localhost:8081/api/products
+```
+
+Para apagar todo (conserva el volumen de datos): `docker compose down`.
 
 ### Pruebas
 
@@ -473,9 +528,11 @@ sirven para demostrar `402 PAYMENT_DECLINED` (la orden queda `PENDING`).
 | `POST` | `/api/cart/items` | JWT | Agregar producto (acumula la cantidad si ya está en el carrito) |
 | `PATCH` | `/api/cart/items/{itemId}` | JWT | Cambiar la cantidad absoluta de un ítem |
 | `DELETE` | `/api/cart/items/{itemId}` | JWT | Eliminar un ítem del carrito |
-| `POST` | `/api/checkout` | JWT | Crear orden con pago simulado; descuenta stock y vacía el carrito si el pago se confirma |
+| `GET` | `/api/checkout/config` | No | Configuración pública del checkout (tarifa de envío + moneda); fuente única para el frontend |
+| `POST` | `/api/checkout` | JWT | Crear orden con pago simulado; descuenta stock y vacía el carrito si el pago se confirma; ante rechazo devuelve `declinedOrderNumber` |
 | `GET` | `/api/orders/mine` | JWT | Órdenes del usuario autenticado, paginadas (recientes primero) |
 | `GET` | `/api/orders/mine/{id}` | JWT | Detalle de una orden propia (ítems + pago) |
+| `GET` | `/api/orders/number/{orderNumber}` | JWT | Recupera una orden propia por su número (útil tras `402 PAYMENT_DECLINED` para reintentar el pago) |
 | `GET` | `/api/admin/orders` | JWT + `ADMIN` | Listado de órdenes, paginado, con filtro opcional por `status` |
 | `GET` | `/api/admin/orders/{id}` | JWT + `ADMIN` | Detalle de una orden (ítems + pago) |
 | `PATCH` | `/api/admin/orders/{id}/status` | JWT + `ADMIN` | Avanzar el estado según la máquina de estados; reponer stock al cancelar desde `PAID` |
@@ -580,4 +637,10 @@ Swagger UI con los endpoints de todos los módulos, lista en
 
 ## Licencia
 
-Véase [LICENSE](LICENSE).
+Este proyecto está licenciado bajo **GNU Affero General Public License v3.0**
+(AGPL-3.0). Véase [LICENSE](LICENSE).
+
+> **Decisión de licencia (F8-10):** se mantiene AGPL-3.0 de forma deliberada,
+> coherente con la naturaleza de «software que se ejecuta a través de una red»
+> del proyecto. Cambiarla (p. ej. a MIT) requeriría una decisión explícita del
+> autor y no se hizo como parte de la remediación.
