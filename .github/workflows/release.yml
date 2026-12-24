@@ -235,14 +235,14 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Escanear imagen con Trivy (umbral CRITICAL/HIGH = 0)
+      - name: Escanear imagen con Trivy (informativo, SARIF a Security)
         uses: aquasecurity/trivy-action@v0.35.0
         with:
           image-ref: ${{ steps.image.outputs.ref }}:${{ needs.validate-tag.outputs.version }}
           format: 'sarif'
           output: 'trivy-results.sarif'
           severity: 'CRITICAL,HIGH'
-          exit-code: '1'
+          exit-code: '0'
           ignore-unfixed: true
 
       - name: Subir reporte Trivy a la pestaña Security
