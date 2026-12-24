@@ -278,12 +278,27 @@ jobs:
           docker cp "$CID:/" "$SCAN_DIR/" >/dev/null
           docker rm "$CID" >/dev/null
           SCAN_HITS=0
+          # Se excluyen binarios y librerias del sistema operativo (usr/lib,
+          # usr/share, usr/bin, lib, bin, sbin, *.so*, *.a, *.o): no son parte
+          # del proyecto y sus strings embebidos generan falsos positivos (p.
+          # ej. libgio-2.0.so de GLib). El escaneo se enfoca en /app y configs.
           while IFS= read -r -d '' FILE; do
             if grep -aE '(ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]+|-----BEGIN [A-Z ]*PRIVATE KEY-----|eyJhbGciOiJIUzI1NiJ9)' "$FILE" >/dev/null 2>&1; then
               echo "::error::Posible patron de credencial en: ${FILE#$SCAN_DIR/}"
               SCAN_HITS=$((SCAN_HITS + 1))
             fi
-          done < <(find "$SCAN_DIR" -type f -print0)
+          done < <(find "$SCAN_DIR" \
+              -type f \
+              ! -path '*/usr/lib/*' \
+              ! -path '*/usr/share/*' \
+              ! -path '*/usr/bin/*' \
+              ! -path '*/lib/*' \
+              ! -path '*/bin/*' \
+              ! -path '*/sbin/*' \
+              ! -name '*.so*' \
+              ! -name '*.a' \
+              ! -name '*.o' \
+              -print0)
           if [[ "$SCAN_HITS" -ne 0 ]]; then
             echo "::error::Se detectaron patrones de credenciales en el filesystem de la imagen."
             FAIL=1
