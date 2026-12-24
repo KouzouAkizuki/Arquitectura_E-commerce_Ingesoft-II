@@ -267,15 +267,28 @@ jobs:
           fi
 
           echo "== 2) Patrones de credenciales en el filesystem =="
-          # Contenedor efímero (docker create + export): NO se ejecuta la app,
-          # solo se lee el filesystem. Se buscan patrones conocidos de tokens.
+          # Contenedor efímero (docker create + docker cp): NO se ejecuta la app,
+          # solo se lee el filesystem. Se extrae con docker cp (no requiere shell
+          # dentro del contenedor: la imagen distroless no tiene /bin/sh) y se
+          # escanea archivo por archivo. Evita los falsos abortes de "docker
+          # export | tar -xO | grep" bajo pipefail (tar puede fallar con entradas
+          # especiales y los binarios de la imagen contienen strings embebidos).
           CID=$(docker create "$IMAGE")
-          if docker export "$CID" | tar -xO 2>/dev/null \
-            | grep -aE '(ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]+|-----BEGIN [A-Z ]*PRIVATE KEY-----|eyJhbGciOiJIUzI1NiJ9)'; then
+          SCAN_DIR="$(mktemp -d)"
+          docker cp "$CID:/" "$SCAN_DIR/" >/dev/null
+          docker rm "$CID" >/dev/null
+          SCAN_HITS=0
+          while IFS= read -r -d '' FILE; do
+            if grep -aE '(ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]+|-----BEGIN [A-Z ]*PRIVATE KEY-----|eyJhbGciOiJIUzI1NiJ9)' "$FILE" >/dev/null 2>&1; then
+              echo "::error::Posible patron de credencial en: ${FILE#$SCAN_DIR/}"
+              SCAN_HITS=$((SCAN_HITS + 1))
+            fi
+          done < <(find "$SCAN_DIR" -type f -print0)
+          if [[ "$SCAN_HITS" -ne 0 ]]; then
             echo "::error::Se detectaron patrones de credenciales en el filesystem de la imagen."
             FAIL=1
           fi
-          docker rm "$CID" >/dev/null
+          rm -rf "$SCAN_DIR"
 
           echo "== 3) Variables de entorno sensibles en la imagen =="
           if docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$IMAGE" \
