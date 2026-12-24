@@ -4,13 +4,6 @@
 **Formato:** JSON (UTF-8) · **Autenticación:** `Authorization: Bearer <token>`
 **Swagger UI (interactivo):** <http://localhost:8080/swagger-ui.html>
 
-> **Cómo leer esta guía:** cada endpoint de la [sección 5 de arquitectura.md](arquitectura.md) está
-> documentado con su `curl` real y su respuesta de éxito. Los tres errores típicos que pide
-> la prueba técnica — **409** (conflicto de stock/estado), **402** (pago rechazado) y
-> **403** (rol insuficiente) — se demuestran con `curl` y cuerpo de respuesta en la
-> [sección 4](#4-endpoints-documentados), y se recopilan en la
-> [sección 5](#5-errores-típicos-demostrables-con-curl).
-
 ## Índice
 
 1. [Convenciones y credenciales demo](#1-convenciones-y-credenciales-demo)
@@ -26,8 +19,7 @@
    - [4.7 Orders (consultas del usuario)](#47-orders-consultas-del-usuario)
    - [4.8 Orders (gestión admin)](#48-orders-gestión-admin)
    - [4.9 Swagger UI (SpringDoc)](#49-swagger-ui-springdoc)
- 5. [Errores típicos demostrables con `curl`](#5-errores-típicos-demostrables-con-curl)
-6. [Referencias](#6-referencias)
+5. [Errores típicos demostrables con `curl`](#5-errores-típicos-demostrables-con-curl)
 
 ---
 
@@ -104,7 +96,7 @@ generado por [`GlobalExceptionHandler.java`](../backend/src/main/java/com/ingeso
 | `code` | string | Código de negocio (estable, para programar contra él) |
 | `message` | string | Mensaje legible, listo para mostrar en la UI |
 | `timestamp` | string (ISO-8601) | Momento en que se generó el error |
-| `declinedOrderNumber` | string \| null | Solo se popula en `402 PAYMENT_DECLINED`: número de orden `PENDING` creada durante el checkout rechazado, para que el cliente la recupere y reintente el pago (ver [`GET /api/orders/number/{orderNumber}`](#get-apinumberordernumber--recuperar-una-orden-pendiente-por-su-numero)). En el resto de errores viaja `null` |
+| `declinedOrderNumber` | string \| null | Solo se popula en `402 PAYMENT_DECLINED`: número de orden `PENDING` creada durante el checkout rechazado, para que el cliente la recupere y reintente el pago (ver [`GET /api/orders/number/{orderNumber}`](#47-orders-consultas-del-usuario)). En el resto de errores viaja `null` |
 
 **Mapeo de estados HTTP** (definido en
 [`ErrorCode.java`](../backend/src/main/java/com/ingesoft/shop/exception/ErrorCode.java)):
@@ -119,6 +111,19 @@ generado por [`GlobalExceptionHandler.java`](../backend/src/main/java/com/ingeso
 | 405 | Método no permitido | Método HTTP no soportado sobre la ruta (`METHOD_NOT_ALLOWED`) |
 | 409 | Conflicto | Email ya registrado; carrito vacío al hacer checkout; stock insuficiente; transición de estado de orden no permitida |
 | 500 | Error interno | Fallo no controlado (última línea de defensa; el detalle solo va a log) |
+
+**Nota sobre la política de rutas.** [`SecurityConfig.configureAccessByRole`](../backend/src/main/java/com/ingesoft/shop/config/SecurityConfig.java)
+cierra su cadena de autorización con `anyRequest().permitAll()`. En la versión
+actual **no existe ningún endpoint fuera de `/api/**`** (los controladores
+mapean exclusivamente bajo ese prefijo, y Swagger se declara explícitamente
+como público), por lo que el `permitAll` final no expone superficie alguna: es
+una red de seguridad para peticiones que ya no casan con ninguna regla.
+
+La decisión se documenta tal cual y **no se cambia el código** en esta etapa
+documental: endurecerlo a `anyRequest().denyAll()` (o `authenticated()`)
+cambiaría el comportamiento de rutas no mapeadas y requeriría una decisión
+explícita del autor. Si se añaden rutas fuera de `/api/**`, esta nota debe
+revisarse antes de desplegar.
 
 ---
 
@@ -138,6 +143,7 @@ Estado actual de [`ErrorCode.java`](../backend/src/main/java/com/ingesoft/shop/e
 | `UNAUTHORIZED` | 401 | Token ausente, inválido o expirado |
 | `FORBIDDEN` | 403 | Rol insuficiente para la ruta |
 | `VALIDATION_ERROR` | 400 | Validación de entrada fallida (Bean Validation / parámetros) |
+| `USER_NOT_FOUND` | 404 | El JWT es válido pero el usuario ya no existe en la base de datos (p. ej. borrado fuera de la API). Lo emite [`UserResolver`](../backend/src/main/java/com/ingesoft/shop/service/support/UserResolver.java) al resolver el email del token en rutas autenticadas (perfil, carrito, checkout y órdenes) |
 | `NOT_FOUND` | 404 | Ruta no existe, usuario inexistente, o ítem de carrito inexistente / ajeno al carrito del usuario. **Nota sobre la sobrecarga:** este código se documenta como «la ruta no existe», pero también lo emite [`CartServiceImpl`](../backend/src/main/java/com/ingesoft/shop/service/impl/CartServiceImpl.java) cuando el ítem del carrito no pertenece al carrito del usuario (mismo 404, mensaje específico). Se conserva un solo código a propósito: separarlos cambiaría el contrato de API sin beneficio para los clientes; la división solo se planteará en una versión de API que la justifique |
 | `ORDER_NOT_FOUND` | 404 | Orden inexistente, o orden ajena al usuario del token al consultar sus órdenes (se responde igual para no revelar existencias) |
 | `ORDER_STATUS_INVALID` | 409 | Transición de estado de orden no permitida por la máquina de estados (ver [4.8](#48-orders-gestión-admin)) |
@@ -498,7 +504,7 @@ curl -X PUT http://localhost:8080/api/admin/products/00000000-0000-0000-0000-000
 
 **No** elimina la fila: marca `available = false` para preservar la
 trazabilidad de órdenes futuras que referencian el producto
-(ADR-013 en [`decisiones-adr.md`](decisiones-adr.md)).
+(soft delete para no romper el histórico de órdenes).
 
 ```bash
 curl -X DELETE http://localhost:8080/api/admin/products/00000000-0000-0000-0000-000000000108 \
@@ -681,7 +687,7 @@ usuario del token (el email viaja por el `Authentication`, nunca por el body).
   persiste nada.
 - **Bloqueo pesimista:** los ítems del carrito y cada producto se bloquean
   con `SELECT ... FOR UPDATE` (`PESSIMISTIC_WRITE`) para impedir la sobreventa
-  ante peticiones concurrentes (ADR-015).
+  ante peticiones concurrentes.
 - **Total:** `subtotal` (suma de `unitPrice × quantity`) + envío fijo
   (`checkout.shipping-fee`, por defecto `5000.00` COP) → `total`.
 - **Pago simulado:** cualquier tarjeta se acepta **salvo** la cuyos dígitos
@@ -695,7 +701,7 @@ usuario del token (el email viaja por el `Authentication`, nunca por el body).
   `PAID` y el carrito se vacía. Los ítems de la orden son una copia
   **desnormalizada** (`productName` y `unitPrice` inmutables en
   `order_items`), de modo que el histórico de la orden no se altera si el
-  producto cambia o se desactiva (ADR-008).
+  producto cambia o se desactiva.
 
 #### `POST /api/checkout` — crear orden con pago
 
@@ -777,7 +783,7 @@ quedan persistidos; el campo estructurado `declinedOrderNumber` trae el
 ```
 
 > El cliente puede usar `declinedOrderNumber` para recuperar la orden con
-> [`GET /api/orders/number/{orderNumber}`](#get-apinumberordernumber--recuperar-una-orden-pendiente-por-su-numero)
+> [`GET /api/orders/number/{orderNumber}`](#47-orders-consultas-del-usuario)
 > y reintentar el pago sin tener que parsear el `message`.
 
 **Errores:** `400 VALIDATION_ERROR` · `401 UNAUTHORIZED` ·
@@ -1277,12 +1283,29 @@ curl http://localhost:8080/api/orders/mine/00000000-0000-0000-0000-000000000001 
 }
 ```
 
----
+### 5.6 404: token válido con usuario inexistente (`USER_NOT_FOUND`)
 
-## 6. Referencias
+Se produce cuando el JWT sigue siendo válido pero la fila del usuario ya no
+existe en la base de datos (borrado directo en la BD, sin pasar por la API).
+Lo lanza [`UserResolver.getByEmail`](../backend/src/main/java/com/ingesoft/shop/service/support/UserResolver.java)
+en cualquier ruta autenticada.
 
-- Contrato de endpoints y diseño completo: [sección 5 de arquitectura.md](arquitectura.md)
-- Flujo transaccional del checkout: [sección 6 de arquitectura.md](arquitectura.md)
-- Decisiones relacionadas (JWT, pago simulado, soft delete, carrito): [`decisiones-adr.md`](decisiones-adr.md)
-- Documentación interactiva: Swagger UI en <http://localhost:8080/swagger-ui.html>
-- Credenciales demo del seed: [`V2__seed.sql`](../backend/src/main/resources/db/migration/V2__seed.sql)
+```bash
+# Con un token válido cuyo usuario fue eliminado de la base de datos
+curl http://localhost:8080/api/users/me \
+  -H "Authorization: Bearer <token-usuario-borrado>"
+```
+
+```json
+{
+  "status": 404,
+  "code": "USER_NOT_FOUND",
+  "message": "No existe un usuario con el email user@demo.com",
+  "timestamp": "2026-12-22T03:00:00Z"
+}
+```
+
+> Para reproducirlo sin borrar datos: arranca el backend con el perfil `h2`
+> (BD en memoria), inicia sesión y elimina la fila con la consola H2
+> (`/h2-console`), o usa el test
+> [`UserNotFoundApiTest`](../backend/src/test/java/com/ingesoft/shop/service/UserNotFoundApiTest.java).

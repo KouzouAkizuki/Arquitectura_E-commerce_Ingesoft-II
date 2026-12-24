@@ -4,6 +4,7 @@ const puppeteer = require('puppeteer-core');
 
 const API = process.env.E2E_API_URL ?? 'http://localhost:8080/api';
 const WEB = process.env.E2E_WEB_URL ?? 'http://localhost:4173';
+const SWAGGER = process.env.E2E_SWAGGER_URL ?? 'http://localhost:8080/swagger-ui/index.html';
 const OUT = path.join(__dirname, '..', 'docs', 'screenshots');
 
 /**
@@ -191,7 +192,7 @@ async function goto(page, url) {
 
     // --- Swagger ---------------------------------------------------------------
     console.log('Capturas de API docs');
-    await goto(page, 'http://localhost:8080/swagger-ui/index.html');
+    await goto(page, SWAGGER);
     await sleep(800);
     await shot(page, '13-swagger.png');
   } finally {

@@ -5,7 +5,18 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/),
 y este proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
-## [Unreleased]
+## [1.1.1] — 2026-12-22
+
+### Added
+
+- Regeneración de las 13 capturas de pantalla de `docs/screenshots/` con
+  `scripts/capture-screenshots.cjs` (evidencia vigente post-v1.1.0) y nuevo
+  `docs/screenshots/manifest.json` (fecha de generación, versión de la app y
+  entrada por imagen). `scripts/capture-screenshots.cjs` ahora deriva la URL de
+  Swagger de `E2E_SWAGGER_URL` (default `http://localhost:8080/swagger-ui/index.html`)
+  en lugar de hardcodear el puerto.
+- `docs/arquitectura.md` §9.2: referencia al `manifest.json` y nota de la
+  cantidad de productos del seed; fecha de revisión actualizada.
 
 ## [1.1.0] — 2026-12-22
 
