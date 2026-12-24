@@ -62,23 +62,13 @@ if (jarName) {
 const child = jarPath
   ? spawn('java', ['-jar', jarPath], { cwd: backendDir, stdio: 'inherit', env })
   : spawn(
-      isWindows ? 'cmd.exe' : path.join(backendDir, 'mvnw'),
-      isWindows
-        ? [
-            '/c',
-            path.join(backendDir, 'mvnw.cmd'),
-            '-B',
-            '-ntp',
-            'spring-boot:run',
-            '-Dspring-boot.run.profiles=h2',
-          ]
-        : [
-            path.join(backendDir, 'mvnw'),
-            '-B',
-            '-ntp',
-            'spring-boot:run',
-            '-Dspring-boot.run.profiles=h2',
-          ],
+      isWindows ? path.join(backendDir, 'mvnw.cmd') : path.join(backendDir, 'mvnw'),
+      [
+        '-B',
+        '-ntp',
+        'spring-boot:run',
+        '-Dspring-boot.run.profiles=h2',
+      ],
       { cwd: backendDir, stdio: 'inherit', env },
     );
 
