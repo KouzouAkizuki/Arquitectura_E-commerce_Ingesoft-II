@@ -1,0 +1,21 @@
+{
+  "generatedAt": "2026-12-23",
+  "generator": "scripts/capture-screenshots.cjs",
+  "appVersion": "v1.1.0",
+  "gitRef": "993e8a7d2887111b592fd2c5aef2afc427b1affa",
+  "images": [
+    { "file": "01-catalogo.png", "screen": "Catálogo", "state": "8 productos del seed" },
+    { "file": "02-detalle-producto.png", "screen": "Detalle de producto", "state": "Laptop ProBook 14\" con precio y stock" },
+    { "file": "03-login.png", "screen": "Login", "state": "Formulario con cuentas demo" },
+    { "file": "04-carrito.png", "screen": "Carrito", "state": "Mouse Gamer 12000 DPI agregado" },
+    { "file": "05-checkout-form.png", "screen": "Checkout (formulario)", "state": "Dirección, pago y resumen" },
+    { "file": "06-checkout-exito.png", "screen": "Checkout (éxito)", "state": "Orden PAID creada" },
+    { "file": "07-checkout-rechazado.png", "screen": "Checkout (rechazado)", "state": "PAYMENT_DECLINED con tarjeta ...0002" },
+    { "file": "08-mis-ordenes.png", "screen": "Mis órdenes", "state": "Historial con insignias de estado" },
+    { "file": "09-detalle-orden.png", "screen": "Detalle de orden", "state": "Ítems, totales y pago" },
+    { "file": "10-perfil.png", "screen": "Perfil", "state": "Datos del usuario autenticado" },
+    { "file": "11-admin-productos.png", "screen": "Admin: productos", "state": "CRUD, stock y desactivación" },
+    { "file": "12-admin-ordenes.png", "screen": "Admin: órdenes", "state": "Filtros y transiciones de estado" },
+    { "file": "13-swagger.png", "screen": "Swagger UI", "state": "API documentada interactivamente" }
+  ]
+}

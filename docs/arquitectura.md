@@ -1,9 +1,5 @@
 # Arquitectura — E-commerce simplificado con checkout
 
-**Proyecto:** Prueba técnica para la asignatura **Ingeniería de Software II (Ingesoft II)**
-**Stack:** Java 17 · Spring Boot 3.5 · React 18 + TypeScript · PostgreSQL
-**Alcance:** MVP local, ejecutable con scripts, listo para sustentación
-
 ## 1. Resumen
 
 Tienda online con autenticación por roles (usuario/administrador), gestión CRUD de productos y stock, carrito de compras persistente, checkout con pago simulado y trazabilidad de órdenes. La arquitectura prioriza **capas bien separadas**, **interfaces que desacoplan módulos** y **documentación como entregable**, para cumplir los criterios de evaluación.
@@ -14,7 +10,7 @@ Tienda online con autenticación por roles (usuario/administrador), gestión CRU
 |---|---------------|--------------------|-----------|--------|
 | 1 | Autenticación y gestión de usuarios segura | `backend: auth` (JWT + BCrypt); `frontend: pages` (login, registro y perfil) | Endpoints `/api/auth/*`, `/api/users/me`; páginas [`LoginPage.tsx`](../frontend/src/pages/LoginPage.tsx), [`RegisterPage.tsx`](../frontend/src/pages/RegisterPage.tsx), [`ProfilePage.tsx`](../frontend/src/pages/ProfilePage.tsx) | Implementado |
 | 2 | CRUD productos, stock y órdenes para administradores | `backend: catalog` con `@PreAuthorize("hasRole('ADMIN')")`; `backend: orders` (gestión admin de órdenes con máquina de estados y restitución de stock); `frontend: pages/admin` (paneles de productos y de órdenes) | Endpoints `/api/admin/products/**` (CRUD + stock), `GET /api/admin/orders`, `GET /api/admin/orders/{id}`, `PATCH /api/admin/orders/{id}/status`; paneles [`AdminProductsPage.tsx`](../frontend/src/pages/admin/AdminProductsPage.tsx) (CRUD, stock y desactivación) y [`AdminOrdersPage.tsx`](../frontend/src/pages/admin/AdminOrdersPage.tsx) (gestión de estados) | Implementado |
-| 3 | Carrito y checkout fluidos | `backend: cart` (carrito persistente con validación de stock) + `backend: checkout` (`POST /api/checkout` transaccional con pago simulado); `frontend: api` (capa de datos `api/cart.ts`, `api/checkout.ts` + sesión), estado global [`CartContext`](../frontend/src/context/CartContext.tsx)/[`useCart`](../frontend/src/hooks/useCart.ts) y páginas [`CartPage.tsx`](../frontend/src/pages/CartPage.tsx) (edición del carrito), [`CheckoutPage.tsx`](../frontend/src/pages/CheckoutPage.tsx) (finalizar compra con pago simulado) y acciones de agregar en [`ProductCard.tsx`](../frontend/src/components/ProductCard.tsx) y [`ProductDetailPage.tsx`](../frontend/src/pages/ProductDetailPage.tsx) | Endpoints `GET /api/cart`, `POST /api/cart/items`, `PATCH|DELETE /api/cart/items/{itemId}`, `POST /api/checkout`; rutas `/` (tarjeta), `/product/:id` (detalle), `/cart` y `/checkout` (protegidas) | Implementado |
+| 3 | Carrito y checkout fluidos | `backend: cart` (carrito persistente con validación de stock) + `backend: checkout` (`POST /api/checkout` transaccional con pago simulado); `frontend: api` (capa de datos `api/cart.ts`, `api/checkout.ts` + sesión), estado global [`CartContext`](../frontend/src/context/CartContext.tsx)/[`useCart`](../frontend/src/hooks/useCart.ts) y páginas [`CartPage.tsx`](../frontend/src/pages/CartPage.tsx) (edición del carrito), [`CheckoutPage.tsx`](../frontend/src/pages/CheckoutPage.tsx) (finalizar compra con pago simulado) y acciones de agregar en [`ProductCard.tsx`](../frontend/src/components/ProductCard.tsx) y [`ProductDetailPage.tsx`](../frontend/src/pages/ProductDetailPage.tsx) | Endpoints `GET /api/cart`, `POST /api/cart/items`, `PATCH \| DELETE /api/cart/items/{itemId}`, `POST /api/checkout`; rutas `/` (tarjeta), `/product/:id` (detalle), `/cart` y `/checkout` (protegidas) | Implementado |
 | 4 | Validaciones de stock y pagos | `CartServiceImpl` valida stock en agregar/actualizar; `CheckoutServiceImpl` re-valida stock bajo bloqueo pesimista (`INSUFFICIENT_STOCK`, `CART_EMPTY`) y procesa el pago simulado (`PAYMENT_DECLINED` → orden `PENDING`); el frontend muestra los rechazos de pago con una pantalla específica ([`CheckoutPage.tsx`](../frontend/src/pages/CheckoutPage.tsx)) | Endpoints de carrito y de checkout + códigos `INSUFFICIENT_STOCK`, `CART_EMPTY`, `PAYMENT_DECLINED` | Implementado |
 | 5 | Interfaz clara de productos y detalles | `backend: catalog` (catálogo público); `frontend: pages` (catálogo y detalle) con componentes compartidos de la UI ([`CatalogPage.tsx`](../frontend/src/pages/CatalogPage.tsx), [`ProductDetailPage.tsx`](../frontend/src/pages/ProductDetailPage.tsx)) | Endpoints `GET /api/products`, `GET /api/products/{id}`; rutas `/` y `/product/:id` | Implementado |
 
@@ -25,7 +21,7 @@ Tienda online con autenticación por roles (usuario/administrador), gestión CRU
 | Buenas prácticas | Convenciones por capas, DTOs de entrada/salida, manejo global de errores, validación con Bean Validation, Checkstyle en el build |
 | Pruebas unitarias | JUnit 5 + Mockito en backend, Vitest + RTL en frontend |
 
-## 3. Visión general de la arquitectura
+## 2. Visión general de la arquitectura
 
 ```mermaid
 flowchart TB
@@ -66,9 +62,9 @@ flowchart TB
     REPO --> DB
 ```
 
-### 3.1 Capas backend y regla de dependencias
+### 2.1 Capas backend y regla de dependencias
 
-```
+```text
 Controller → Service (interface) → Repository → Database
       ↓              ↓
      DTO        Entity/DTO
@@ -80,12 +76,12 @@ Controller → Service (interface) → Repository → Database
 - **Paginación y búsqueda** vía `Pageable` de Spring Data, no en el controlador.
 - **Calidad de código:** Checkstyle corre en la fase `validate` del build (severidad `warning` ya rompe el build), configuración en [`checkstyle.xml`](../backend/checkstyle.xml).
 
-### 3.2 Capas frontend y regla de dependencias
+### 2.2 Capas frontend y regla de dependencias
 
 El frontend es una SPA (**React 18 + TypeScript + Vite**) en [`frontend/`](../frontend), con
 **React Router** para el ruteo y **Axios** como único cliente HTTP:
 
-```
+```text
 Página / Componente → api/* (funciones por dominio) → client.ts (Axios) → Backend
         ↓                    ↓
   context/hooks        types/* (espejo del contrato)
@@ -121,7 +117,7 @@ Página / Componente → api/* (funciones por dominio) → client.ts (Axios) →
 - **Calidad de código:** ESLint + Prettier (`npm run lint` / `npm run format` en
   [`frontend/`](../frontend)).
 
-### 3.3 Páginas de autenticación implementadas
+### 2.3 Páginas de autenticación implementadas
 
 Las primeras páginas de la UI (rutas `/login`, `/register` y `/profile` en
 [`App.tsx`](../frontend/src/App.tsx)) siguen la misma regla de dependencias que
@@ -148,7 +144,7 @@ Convenciones comunes a las tres páginas:
   [`ProfilePage.module.css`](../frontend/src/styles/ProfilePage.module.css)
   (CSS Modules, sin estilos globales por página).
 
-### 3.4 Catálogo, detalle de producto y panel admin de productos
+### 2.4 Catálogo, detalle de producto y panel admin de productos
 
 Las páginas nuevas (`/`, `/product/:id` y `/admin/products` en
 [`App.tsx`](../frontend/src/App.tsx)) siguen la misma regla de dependencias que
@@ -189,7 +185,7 @@ Convenciones comunes a las tres páginas:
   [`EmptyState.module.css`](../frontend/src/styles/EmptyState.module.css) y
   [`ProductForm.module.css`](../frontend/src/styles/ProductForm.module.css)).
 
-### 3.5 Carrito: estado global, página y acciones de agregar
+### 2.5 Carrito: estado global, página y acciones de agregar
 
 El módulo de carrito cierra el frontend del requerimiento 3. Sigue la misma
 regla de dependencias que el resto de la SPA: las páginas y componentes
@@ -242,7 +238,52 @@ Convenciones:
   ([`CartPage.module.css`](../frontend/src/styles/CartPage.module.css) y
   [`QuantitySelector.module.css`](../frontend/src/styles/QuantitySelector.module.css)).
 
-### 3.6 Checkout: finalizar compra con pago simulado
+### 2.6 Checkout: finalizar compra con pago simulado
+
+El flujo completo del backend, con los bloqueos pesimistas y la bifurcación de
+pago, es el siguiente:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant FE as CheckoutPage (SPA)
+    participant C as CheckoutController
+    participant S as CheckoutServiceImpl
+    participant TT as TransactionTemplate
+    participant CR as CartRepository
+    participant PR as ProductRepository
+    participant PS as PaymentServiceImpl
+    participant PP as SimulatedPaymentProvider
+
+    FE->>C: POST /api/checkout (shippingAddress + payment) [Bearer JWT]
+    C->>S: checkout(email del token, request)
+    S->>TT: execute(performCheckout)
+    TT->>CR: findByUserIdForUpdate (lock pesimista)
+    TT->>CR: findByCartIdForUpdate (ítems del carrito)
+    alt carrito vacío
+        TT-->>FE: 409 CART_EMPTY
+    end
+    loop cada ítem (productos en orden ascendente de id)
+        TT->>PR: findByIdForUpdate (lock)
+        PR-->>TT: ¿stock insuficiente?
+        TT-->>FE: 409 INSUFFICIENT_STOCK (rollback, nada persiste)
+    end
+    TT->>PS: procesar pago (monto = subtotal + checkout.shipping-fee)
+    PS->>PP: pay(amount, paymentData)
+    alt tarjeta termina en checkout.card-declined-suffix ("0002")
+        PP-->>PS: FAILED
+        PS-->>FE: 402 PAYMENT_DECLINED (orden PENDING persistida, declinedOrderNumber)
+    else tarjeta aceptada
+        PP-->>PS: CONFIRMED (transactionId SIM-uuid)
+        TT->>PR: descontar stock
+        TT->>CR: vaciar carrito
+        PS-->>FE: 201 OrderResponse (status PAID)
+    end
+```
+
+*Fuentes:* [`CheckoutServiceImpl`](../backend/src/main/java/com/ingesoft/shop/service/impl/CheckoutServiceImpl.java),
+[`SimulatedPaymentProvider`](../backend/src/main/java/com/ingesoft/shop/service/payment/SimulatedPaymentProvider.java),
+[`application.yml`](../backend/src/main/resources/application.yml).
 
 El módulo de checkout cierra el frontend del requerimiento 3 y consume el
 endpoint `POST /api/checkout` ya documentado [`api.md`](api.md).
@@ -260,10 +301,13 @@ Axios directamente.
 
 Convenciones:
 
-- **Envío fijo:** la constante `SHIPPING_FEE = 5000` del componente espeja
-  el `checkout.shipping-fee` del backend (envío fijo de
-  [`api.md`](api.md)); el total que confirma la compra es el de la
-  respuesta `OrderResponse`, no el del resumen local.
+- **Envío fijo:** la página **no** hardcodea la tarifa: la obtiene del
+  endpoint público `GET /api/checkout/config`
+  ([`getCheckoutConfig`](../frontend/src/api/checkout.ts)) al montar y la
+  guarda en estado (`shippingFee`). Si la llamada falla, el resumen muestra
+  la tarifa como no disponible en lugar de inventar un valor. El total que
+  confirma la compra es el de la respuesta `OrderResponse`, no el del
+  resumen local.
 - **Validación en cliente espejo del backend:** dirección obligatoria
   (≤ 255), método obligatorio (≤ 30), número de tarjeta de 13–19 dígitos
   (≤ 25 caracteres); el backend sigue siendo la autoridad.
@@ -285,7 +329,7 @@ Convenciones:
 - **Estilos por módulo:** 1 CSS Module nuevo
   ([`CheckoutPage.module.css`](../frontend/src/styles/CheckoutPage.module.css)).
 
-### 3.7 Órdenes: mis órdenes, detalle de orden y panel admin
+### 2.7 Órdenes: mis órdenes, detalle de orden y panel admin
 
 El módulo de órdenes cierra el frontend de la trazabilidad de compras (lado usuario,
 3) y de la gestión admin de órdenes (2), y consume los endpoints ya documentados
@@ -325,7 +369,7 @@ Convenciones:
   [`AdminOrdersPage.module.css`](../frontend/src/styles/AdminOrdersPage.module.css) y
   [`StatusBadge.module.css`](../frontend/src/styles/StatusBadge.module.css)).
 
-## 4. Diseño de base de datos
+## 3. Diseño de base de datos
 
 ```mermaid
 erDiagram
@@ -399,20 +443,20 @@ erDiagram
     }
 ```
 
-El esquema implementado en [`V1__init.sql`](../backend/src/main/resources/db/migration/V1__init.sql) coincide con este ER. **Decisiones clave** (registro completo en [`decisiones-adr.md`](decisiones-adr.md)):
+El esquema implementado en [`V1__init.sql`](../backend/src/main/resources/db/migration/V1__init.sql) coincide con este ER. **Decisiones clave**:
 
-| Decisión | Justificación | ADR |
-|----------|---------------|-----|
-| `ORDER_ITEMS` denormaliza `product_name` y `unit_price` | Una orden es un **histórico inmutable**: si el admin cambia el precio o el nombre después, la orden no se modifica | ADR-008 |
-| `CART_ITEMS.unit_price` se captura al momento de agregar | El carrito refleja el precio vigente cuando el usuario agregó el producto; se re-valida en checkout | ADR-009 |
-| `PAYMENTS` con `transaction_id` y `failure_reason` | Trazabilidad: se puede demostrar el flujo de pago rechazado con evidencia | ADR-007 |
-| Enums de dominio como `VARCHAR` + `CHECK` | Portabilidad PostgreSQL/H2 (H2 no soporta `CREATE TYPE ... AS ENUM`) | ADR-004 |
-| Índices en `orders.user_id`, `orders.status`, `products.available`, `cart_items.cart_id` | Consultas frecuentes (mis órdenes, listado admin, catálogo activo, carga de carrito) | ADR-002 |
-| `CART_ITEMS` con restricción única `cart_id + product_id` | Un producto aparece una sola vez por carrito: re-agregarlo **acumula** la cantidad en lugar de duplicar el ítem (ADR-014) | ADR-014 |
+| Decisión | Justificación |
+|----------|---------------|
+| `ORDER_ITEMS` denormaliza `product_name` y `unit_price` | Una orden es un **histórico inmutable**: si el admin cambia el precio o el nombre después, la orden no se modifica |
+| `CART_ITEMS.unit_price` se captura al momento de agregar | El carrito refleja el precio vigente cuando el usuario agregó el producto; se re-valida en checkout |
+| `PAYMENTS` con `transaction_id` y `failure_reason` | Trazabilidad: se puede demostrar el flujo de pago rechazado con evidencia |
+| Enums de dominio como `VARCHAR` + `CHECK` | Portabilidad PostgreSQL/H2 (H2 no soporta `CREATE TYPE ... AS ENUM`) |
+| Índices en `orders.user_id`, `orders.status`, `products.available`, `cart_items.cart_id` | Consultas frecuentes (mis órdenes, listado admin, catálogo activo, carga de carrito) |
+| `CART_ITEMS` con restricción única `cart_id + product_id` | Un producto aparece una sola vez por carrito: re-agregarlo **acumula** la cantidad en lugar de duplicar el ítem |
 
 **Migraciones con Flyway** (`V1__init.sql`, `V2__seed.sql`): esquema versionado, reproducible y dueño único del esquema (`ddl-auto: validate`). Seed determinístico: 1 admin, 1 usuario y 8 productos (uno con stock bajo para demostrar `INSUFFICIENT_STOCK`).
 
-## 5. Seguridad
+## 4. Seguridad
 
 - **JWT** HS256 con expiración de 2 h (configurable en `application.yml`). El token se emite en `/api/auth/login` y se envía en header `Authorization: Bearer <token>`.
 - **BCrypt** para hashes de contraseña (nunca en texto plano; fuerza 10).
@@ -438,7 +482,7 @@ sequenceDiagram
     Note over F: interceptor axios agrega el token a cada peticion
 ```
 
-## 6. Contrato API
+## 5. Contrato API
 
 Base URL: `http://localhost:8080/api`. La referencia completa por endpoint con ejemplos `curl`, formato de error y códigos de negocio está en [`api.md`](api.md). Resumen:
 
@@ -467,29 +511,38 @@ Base URL: `http://localhost:8080/api`. La referencia completa por endpoint con e
 
 Códigos de negocio: `EMAIL_ALREADY_REGISTERED`, `INVALID_CREDENTIALS`, `PRODUCT_NOT_FOUND`, `INSUFFICIENT_STOCK`, `CART_EMPTY`, `PAYMENT_DECLINED`, `ORDER_NOT_FOUND`, `FORBIDDEN`, `ORDER_STATUS_INVALID`.
 
-
-## 7. Manejo de errores y calidad
+## 6. Manejo de errores y calidad
 
 - **Backend:** `@ControllerAdvice` global → excepciones de negocio (`BusinessException` con código) mapeadas al formato; `400` para validación, `401/403` para seguridad, `404` para no encontrado, `409` para conflictos de stock/estado, `402` para pago rechazado.
 - **Transaccionalidad:** `@Transactional` en operaciones que tocan stock+orden+pago (p. ej. `PaymentServiceImpl`); el checkout usa `TransactionTemplate` para delimitar el programa-todo-o-nada y lanzar el `402 PAYMENT_DECLINED` **fuera** de la transacción (la orden `PENDING` y el pago `FAILED` sí se persisten). Rollback automático ante cualquier excepción de negocio.
 - **Frontend:** interceptores centralizados de Axios, estados de carga/error/vacío en cada página de listado, mensajes de error del backend mostrados textualmente.
 - **Linters:** Checkstyle (backend, **ya activo** en la fase `validate` del build) + ESLint + Prettier.
 
-## 8. Pruebas y calidad (estado final)
+## 7. Pruebas y calidad (estado final)
 
-### 8.1 Pruebas implementadas (26 backend + 13 frontend, todas en verde)
+### 7.1 Pruebas implementadas
 
-| Capa | Herramienta | Tests | Casos cubiertos |
+Inventario verificado sobre el árbol de `backend/src/test` y `frontend/src`:
+**22 clases de test en backend** (`service/` y `security/`), **6 suites de
+componentes en frontend** (`__tests__/`) y **5 specs E2E** (`frontend/e2e/`).
+
+| Capa | Herramienta | Suites | Casos cubiertos |
 |------|-------------|-------|-----------------|
-| Servicios backend | JUnit 5 + Mockito | `AuthServiceTest` (5), `ProductServiceTest` (5), `CheckoutServiceTest` (4), `PaymentServiceTest` (4) | `AuthService`: email repetido, credenciales inválidas, login emite token; `ProductService`: validaciones de creación, listado solo `available`; `CheckoutService`: stock insuficiente (nada se persiste), pago rechazado (se conserva `PENDING`, stock intacto), éxito (stock descontado, carrito vacío); `PaymentService`: mapeo CONFIRMED/FAILED |
-| API backend | Spring Boot Test + MockMvc | `AuthApiTest` (2), `CheckoutApiTest` (3), `AdminAccessTest` (3) | Contrato de `/auth/register` (201/409), `/checkout` (409/402/201), permisos admin (403 a usuario común) |
-| Componentes frontend | Vitest + React Testing Library | `ProductCard` (7), `CartPage` (3), `CheckoutPage` (3) | `ProductCard`: muestra datos y dispara «agregar al carrito»; ítem de carrito: cambiar cantidad dispara la acción; `CheckoutPage`: formulario inválido bloquea el envío y el resultado de error muestra motivo con reintento |
+| Servicios backend | JUnit 5 + Mockito | 20 clases en `service/`: `AuthServiceTest`, `ProductServiceTest`, `CartServiceTest`, `CheckoutServiceTest`, `PaymentServiceTest`, `ProductAdminServiceImplTest`, `OrderAdminServiceImplTest`, `AdminAccessTest`, `AdminProductValidationTest`, `ApiErrorContractTest`, `NotFoundErrorContractTest`, `UserNotFoundApiTest`, `SwaggerAvailabilityTest` | `AuthService`: email repetido, credenciales inválidas, login emite token; `ProductService`: validaciones de creación, listado solo `available`; `CheckoutService`: stock insuficiente (nada se persiste), pago rechazado (se conserva `PENDING`, stock intacto), éxito (stock descontado, carrito vacío); `PaymentService`: mapeo CONFIRMED/FAILED |
+| Seguridad backend | JUnit 5 + Mockito | 2 clases en `security/`: `JwtTokenProviderTest`, `JwtAuthFilterParseoUnicoTest` | Emisión y validación del JWT (HS256) y parseo único del token por request |
+| Concurrencia y consultas | JUnit 5 + Spring Boot Test | `StockConcurrencyIntegrationTest`, `OrderAdminServiceConcurrencyTest`, `CartQueryPerformanceIntegrationTest`, `OrderDetailQueryPerformanceIntegrationTest` | Checkouts concurrentes sin sobreventa, cancelación concurrente con restitución de stock y ausencia de consultas N+1 |
+| Componentes frontend | Vitest + React Testing Library | 6 suites en `__tests__/`: `ProductCard`, `Navbar`, `CartPage`, `CheckoutPage`, `AuthContext`, `CartContext` | `ProductCard`: muestra datos y dispara «agregar al carrito»; ítem de carrito: cambiar cantidad dispara la acción; `CheckoutPage`: formulario inválido bloquea el envío y el resultado de error muestra motivo con reintento |
+| E2E | Playwright (Chromium) | 5 specs en `frontend/e2e/`: `auth`, `catalog`, `cart`, `checkout`, `admin` | Ver §7.3 |
 
 Cada test documenta **arrangement–action–assertion** y el requerimiento que cubre → evidencia directa para la sustentación. Ejecución: `mvnw.cmd test` (backend) y `npm run test` (frontend).
 
-### 8.2 Verificación end-to-end (paso D-6)
+**Umbrales obligatorios en el build:** Checkstyle corre en la fase `validate` y
+JaCoCo exige **≥ 85 % de cobertura de ramas** en `com.ingesoft.shop.service.impl`
+en la fase `verify` (configuración en [`pom.xml`](../backend/pom.xml)).
 
-El guion completo de los puntos de control **CP-1…CP-5** se verifica de extremo a extremo con [`scripts/e2e-checkpoints.ps1`](../scripts/e2e-checkpoints.ps1): contra una **base de datos limpia** (Flyway re-migra V1+V2) y el backend corriendo, el script ejecuta 57 aserciones sobre la API real (registro → login → perfil → 403 admin; catálogo + CRUD admin; carrito con persistencia y `INSUFFICIENT_STOCK`; checkout exitoso con descuento de stock, rechazo `...0002` con orden `PENDING` y stock intacto, y reintento; mis órdenes, `PAID → SHIPPED → DELIVERED`, transición inválida y cancelación con restitución de stock).
+### 7.2 Verificación end-to-end
+
+El guion completo de los puntos de control se verifica de extremo a extremo con [`scripts/e2e-checkpoints.ps1`](../scripts/e2e-checkpoints.ps1): contra una **base de datos limpia** (Flyway re-migra V1+V2) y el backend corriendo, el script ejecuta 57 aserciones sobre la API real (registro → login → perfil → 403 admin; catálogo + CRUD admin; carrito con persistencia y `INSUFFICIENT_STOCK`; checkout exitoso con descuento de stock, rechazo `...0002` con orden `PENDING` y stock intacto, y reintento; mis órdenes, `PAID → SHIPPED → DELIVERED`, transición inválida y cancelación con restitución de stock).
 
 ```powershell
 # Con el backend corriendo contra una BD limpia:
@@ -500,21 +553,43 @@ powershell -ExecutionPolicy Bypass -File scripts\e2e-checkpoints.ps1 -ResetDb
 
 Resultado del cierre (2026-11-22): **57/57 aserciones en verde**. Las capturas del flujo en la UI se generan con [`scripts/capture-screenshots.cjs`](../scripts/capture-screenshots.cjs) y se publican en [`docs/screenshots/`](screenshots).
 
-## 9. Riesgos y mitigaciones
+### 7.3 Arnés E2E con Playwright
+
+Además del script PowerShell, el frontend incluye un arnés autocontenido que
+levanta el stack que necesita sin intervención manual
+([`playwright.config.ts`](../frontend/playwright.config.ts)):
+
+| Elemento | Configuración |
+|----------|---------------|
+| Backend | `node e2e/run-backend.cjs` arranca Spring Boot con el perfil `h2` en `127.0.0.1:8081` ([`e2e-env.ts`](../frontend/e2e/e2e-env.ts)) |
+| Frontend | `npm run build && npm run preview -- --port 4173 --strictPort` |
+| Reutilización | `reuseExistingServer` activo fuera de CI; en CI levanta servidores propios |
+| Timeouts | 240 s para el arranque del backend; 60 s por test y 10 s por aserción |
+| Paralelismo | `workers: 1` y `fullyParallel: false` (los specs comparten la misma BD en memoria) |
+| Evidencia | `trace`, `screenshot` y `video` conservados solo al fallar |
+
+```bash
+cd frontend
+npm run test:e2e       # Playwright (Chromium) contra el arnés anterior
+npm run test:e2e:ui    # modo interactivo
+```
+
+Los 5 specs (`auth`, `catalog`, `cart`, `checkout`, `admin`) cubren por dominio
+los mismos flujos que los puntos de control de
+[`scripts/e2e-checkpoints.ps1`](../scripts/e2e-checkpoints.ps1).
+
+## 8. Riesgos y mitigaciones
 
 | Riesgo | Mitigación |
 |--------|-----------|
 | PostgreSQL no instalado en la máquina de sustentación | Perfil `h2` en memoria (`--spring.profiles.active=h2`), **ya configurado** en `application.yml` y con H2 en `pom.xml` |
-| Sobreventa por compras concurrentes | Bloqueo pesimista **implementado**: `findByCartIdForUpdate` y `findByIdForUpdate` (`PESSIMISTIC_WRITE`) en el checkout (ADR-015); la validación de stock ocurre dentro del bloqueo y `CheckoutServiceTest` cubre el caso de stock insuficiente. **Regla global de concurrencia:** todo lock de producto se toma en **orden ascendente de id** para que dos transacciones que tocan los mismos productos nunca esperen locks en orden inverso (deadlock); el carrito se bloquea una sola vez al inicio (`CartRepository.findByUserIdForUpdate`). La matriz de pruebas de concurrencia [`StockConcurrencyIntegrationTest`](../backend/src/test/java/com/ingesoft/shop/service/StockConcurrencyIntegrationTest.java) verifica: dos checkouts concurrentes sobre el mismo producto (un solo éxito, stock nunca negativo), checkout concurrente con cancelación admin (stock final = inicial) y add-to-cart concurrente (no decrementa stock). |
-| Alcance que crece en la sustentación | El MVP está acotado; mejoras (gateway real, Docker, despliegue) se documentan como roadmap en los ADR, no se implementan |
+| Sobreventa por compras concurrentes | Bloqueo pesimista **implementado**: `findByCartIdForUpdate` y `findByIdForUpdate` (`PESSIMISTIC_WRITE`) en el checkout; la validación de stock ocurre dentro del bloqueo y `CheckoutServiceTest` cubre el caso de stock insuficiente. **Regla global de concurrencia:** todo lock de producto se toma en **orden ascendente de id** para que dos transacciones que tocan los mismos productos nunca esperen locks en orden inverso (deadlock); el carrito se bloquea una sola vez al inicio (`CartRepository.findByUserIdForUpdate`). La matriz de pruebas de concurrencia [`StockConcurrencyIntegrationTest`](../backend/src/test/java/com/ingesoft/shop/service/StockConcurrencyIntegrationTest.java) verifica: dos checkouts concurrentes sobre el mismo producto (un solo éxito, stock nunca negativo), checkout concurrente con cancelación admin (stock final = inicial) y add-to-cart concurrente (no decrementa stock). |
+| Alcance que crece en la sustentación | El MVP está acotado; mejoras (gateway real, Docker, despliegue) se documentan como roadmap, no se implementan |
 | Diferencia de versiones JDK/Node | Maven wrapper en backend + `engines` en `package.json` + requisitos en README |
 
-## 10. Cierre: verificación E2E y evidencias visuales
+## 9. Cierre: verificación E2E y evidencias visuales
 
-> Paso **D-6** del plan de ejecución: README final, ejecución end-to-end del guion
-> completo desde cero y commit de cierre.
-
-### 10.1 Ejecución end-to-end (CP-1…CP-5) desde BD limpia
+### 9.1 Ejecución end-to-end desde BD limpia
 
 - **Método:** [`scripts/e2e-checkpoints.ps1`](../scripts/e2e-checkpoints.ps1) contra una BD `shop` recreada desde cero (Flyway re-migra V1+V2), con el backend corriendo en su perfil por defecto.
 - **Cobertura:** 57 aserciones que recorren los cinco puntos de control:
@@ -525,14 +600,16 @@ Resultado del cierre (2026-11-22): **57/57 aserciones en verde**. Las capturas d
   - **CP-5** — mis órdenes (listado + detalle + aislamiento 404), admin `PAID → SHIPPED → DELIVERED`, transición inválida (409 `ORDER_STATUS_INVALID`) y cancelación `PAID → CANCELLED` con restitución de stock (24→25).
 - **Resultado del cierre (2026-11-22): 57/57 aserciones en verde.**
 
-### 10.2 Capturas del flujo (`docs/screenshots/`)
+### 9.2 Capturas del flujo (`docs/screenshots/`)
 
 Generadas sobre la UI real (backend + frontend corriendo) por
-[`scripts/capture-screenshots.cjs`](../scripts/capture-screenshots.cjs):
+[`scripts/capture-screenshots.cjs`](../scripts/capture-screenshots.cjs).
+Metadatos de generación (fecha, versión y referencia git) en
+[`manifest.json`](screenshots/manifest.json):
 
 | # | Pantalla | Evidencia |
 |---|----------|-----------|
-| 01 | [Catálogo](screenshots/01-catalogo.png) | Grid público paginado |
+| 01 | [Catálogo](screenshots/01-catalogo.png) | Grid público paginado (8 productos del seed) |
 | 02 | [Detalle de producto](screenshots/02-detalle-producto.png) | Precio, stock, «Agregar al carrito» |
 | 03 | [Login](screenshots/03-login.png) | Formulario + cuentas demo |
 | 04 | [Carrito](screenshots/04-carrito.png) | Ítems, cantidades, subtotal |
