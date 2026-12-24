@@ -15,18 +15,13 @@ permissions:
   contents: read
 
 jobs:
-  analyze:
-    name: Analyze (${{ matrix.language }})
-    strategy:
-      fail-fast: false
-      matrix:
-        language: [java-javascript-typescript]
+  analyze-java:
+    name: Analyze (Java)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        if: matrix.language == 'java-javascript-typescript'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -35,17 +30,33 @@ jobs:
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v3
         with:
-          languages: ${{ matrix.language }}
-          build-mode: ${{ matrix.language == 'java-javascript-typescript' && 'manual' || 'none' }}
+          languages: java
+          build-mode: manual
 
       # CodeQL necesita el codigo compilado para el analisis de Java; el build
       # se salta las pruebas para no duplicar trabajo.
       - name: Build (for CodeQL)
-        if: matrix.language == 'java-javascript-typescript'
         run: mvn -B -ntp -DskipTests verify
         working-directory: backend
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v3
         with:
-          category: /language:${{ matrix.language }}
+          category: /language:java
+
+  analyze-javascript:
+    name: Analyze (JavaScript/TypeScript)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          build-mode: none
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:javascript-typescript

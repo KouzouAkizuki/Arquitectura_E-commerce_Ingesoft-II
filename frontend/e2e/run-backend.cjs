@@ -6,11 +6,22 @@
  *  - Windows: `cmd /c backend\mvnw.cmd spring-boot:run ...`
  *  - Linux/macOS: `./backend/mvnw spring-boot:run ...`
  */
-const { spawn } = require('node:child_process');
+const { spawn, execSync } = require('node:child_process');
 const path = require('node:path');
+const fs = require('node:fs');
 
 const backendDir = path.resolve(__dirname, '..', '..', 'backend');
 const isWindows = process.platform === 'win32';
+const mvnwPath = path.join(backendDir, isWindows ? 'mvnw.cmd' : 'mvnw');
+
+// Asegurar permisos de ejecución en el wrapper de Maven (Linux/macOS)
+if (!isWindows) {
+  try {
+    fs.accessSync(mvnwPath, fs.constants.X_OK);
+  } catch {
+    execSync(`chmod +x "${mvnwPath}"`, { stdio: 'inherit' });
+  }
+}
 
 const backendPort = process.env.E2E_BACKEND_PORT ?? '8081';
 

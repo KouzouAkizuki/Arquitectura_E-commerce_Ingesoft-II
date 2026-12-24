@@ -13,15 +13,6 @@ ARG APP_LICENSE="AGPL-3.0-or-later"
 ARG APP_SOURCE=""
 ARG APP_URL=""
 
-LABEL org.opencontainers.image.title="${APP_TITLE}" \
-      org.opencontainers.image.description="${APP_DESCRIPTION}" \
-      org.opencontainers.image.version="${APP_VERSION}" \
-      org.opencontainers.image.revision="${APP_REVISION}" \
-      org.opencontainers.image.created="${APP_CREATED}" \
-      org.opencontainers.image.licenses="${APP_LICENSE}" \
-      org.opencontainers.image.source="${APP_SOURCE}" \
-      org.opencontainers.image.url="${APP_URL}"
-
 # ===========================================================================
 # STAGE 1 — build.
 # ===========================================================================
