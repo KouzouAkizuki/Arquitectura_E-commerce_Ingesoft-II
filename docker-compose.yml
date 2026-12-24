@@ -1,0 +1,55 @@
+# =============================================================================
+# Entorno reproducible: Postgres 15 + backend Spring Boot + frontend.
+#
+#   docker compose up --build
+#   - Frontend:  http://localhost:5174  (nginx proxea /api -> backend)
+#   - Backend:   http://localhost:8081/api  (host 8081 -> contenedor 8080)
+#   - Postgres:  localhost:5432 (shop / shop / shop)
+#
+# El frontend se sirve desde nginx con la API en ruta relativa (/api): el
+# Dockerfile del frontend fijó VITE_API_URL=/api en el build, de modo que el
+# navegador llama al mismo origen y nginx proxea /api al servicio backend por
+# la red interna del compose.
+# =============================================================================
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: shop
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: shop
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shop -d shop"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/shop
+      DB_USERNAME: shop
+      DB_PASSWORD: shop
+      JWT_SECRET: "secreto-demo-docker-solo-pruebas-0123456789-abcdef9876543210"
+      CORS_ALLOWED_ORIGINS: "http://localhost:5174,http://127.0.0.1:5174,http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173"
+    ports:
+      - "8081:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "5174:80"
+    depends_on:
+      - backend
+
+volumes:
+  db_data:

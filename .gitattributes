@@ -1,0 +1,34 @@
+# =============================================================================
+# Higiene del repositorio multiplataforma
+#
+# Normaliza los saltos de línea para que el mismo archivo signifique lo mismo
+# en Windows, Linux y macOS, y fija el encoding UTF-8 de los fuentes.
+# =============================================================================
+
+# Por defecto: el índice guarda LF y el working tree decide (core.autocrlf).
+* text=auto eol=lf
+
+# Archivos que DEBEN conservar CRLF (los consume shell de Windows):
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.psm1 text eol=crlf
+
+# Wrapper de Maven: LF + bit ejecutable (F8-4 · hallazgo P-2).
+mvnw text eol=lf
+
+# Binarios: nunca tocar (ni EOL, ni encoding, ni diff).
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.svg text
+*.jar binary
+*.war binary
+*.zip binary
+*.gz binary
+
+# Lockfiles: sin diff ni merge (ruido puro en los PR).
+package-lock.json linguist-generated=true

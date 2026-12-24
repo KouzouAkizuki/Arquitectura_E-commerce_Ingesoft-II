@@ -94,7 +94,7 @@ export const RegisterPage: FC = () => {
 
     setSubmitting(true);
     try {
-      // R1: POST /api/auth/register (201); email repetido → 409
+      // POST /api/auth/register (201); email repetido → 409
       // EMAIL_ALREADY_REGISTERED, mostrado textualmente desde el backend.
       await register({
         name: form.name.trim(),

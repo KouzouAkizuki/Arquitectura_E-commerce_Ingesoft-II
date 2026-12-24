@@ -21,6 +21,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.ingesoft.shop.dto.request.LoginRequest;
 import com.ingesoft.shop.dto.request.RegisterRequest;
+import com.ingesoft.shop.dto.request.UpdateProfileRequest;
 import com.ingesoft.shop.dto.response.LoginResponse;
 import com.ingesoft.shop.dto.response.UserResponse;
 import com.ingesoft.shop.entity.User;
@@ -30,6 +31,7 @@ import com.ingesoft.shop.exception.ErrorCode;
 import com.ingesoft.shop.repository.UserRepository;
 import com.ingesoft.shop.security.JwtTokenProvider;
 import com.ingesoft.shop.service.impl.AuthServiceImpl;
+import com.ingesoft.shop.service.support.UserResolver;
 
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
@@ -51,11 +53,12 @@ class AuthServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new AuthServiceImpl(userRepository, passwordEncoder, jwtTokenProvider);
+        service = new AuthServiceImpl(userRepository, passwordEncoder, jwtTokenProvider,
+                new UserResolver(userRepository));
     }
 
     @Test
-    @DisplayName("R1: registrar con email ya existente lanza 409 EMAIL_ALREADY_REGISTERED")
+    @DisplayName("registrar con email ya existente lanza 409 EMAIL_ALREADY_REGISTERED")
     void register_emailRepetido_lanzaConflicto() {
         // Arrangement: el email ya está registrado en la base de datos
         when(userRepository.existsByEmail(EMAIL)).thenReturn(true);
@@ -71,7 +74,7 @@ class AuthServiceTest {
     }
 
     @Test
-    @DisplayName("R1: registrar hashea la contraseña y asigna rol USER por defecto")
+    @DisplayName("registrar hashea la contraseña y asigna rol USER por defecto")
     void register_contradenaCorrecta_hashLaContraseñaYRolaUsuarioPorDefecto() {
         when(userRepository.existsByEmail("nuevo@demo.com")).thenReturn(false);
         when(passwordEncoder.encode(PASSWORD)).thenReturn(BCRYPT_HASH);
@@ -89,7 +92,7 @@ class AuthServiceTest {
     }
 
     @Test
-    @DisplayName("R1: login con contraseña incorrecta lanza 401 INVALID_CREDENTIALS")
+    @DisplayName("login con contraseña incorrecta lanza 401 INVALID_CREDENTIALS")
     void login_contraseñaIncorrecta_lanzaCredencialesInválidas() {
         User user = new User("Ana", EMAIL, BCRYPT_HASH, Role.USER);
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
@@ -105,7 +108,7 @@ class AuthServiceTest {
     }
 
     @Test
-    @DisplayName("R1: login con email inexistente lanza 401 INVALID_CREDENTIALS")
+    @DisplayName("login con email inexistente lanza 401 INVALID_CREDENTIALS")
     void login_emailInexistente_lanzaCredencialesInválidas() {
         when(userRepository.findByEmail("nadie@demo.com")).thenReturn(Optional.empty());
         LoginRequest request = new LoginRequest("nadie@demo.com", PASSWORD);
@@ -119,7 +122,7 @@ class AuthServiceTest {
     }
 
     @Test
-    @DisplayName("R1: login correcto emite el JWT y el perfil del usuario")
+    @DisplayName("login correcto emite el JWT y el perfil del usuario")
     void login_correcto_emiteTokenYPerfil() {
         User user = new User("Ana", EMAIL, BCRYPT_HASH, Role.USER);
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
@@ -133,5 +136,61 @@ class AuthServiceTest {
         assertThat(response.user().email()).isEqualTo(EMAIL);
         assertThat(response.user().name()).isEqualTo("Ana");
         assertThat(response.user().role()).isEqualTo(Role.USER);
+    }
+
+    @Test
+    @DisplayName("me() devuelve el perfil resuelto por email")
+    void me_emailExistente_devuelvePerfil() {
+        User user = new User("Ana", EMAIL, BCRYPT_HASH, Role.USER);
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+
+        UserResponse response = service.me(EMAIL);
+
+        assertThat(response.email()).isEqualTo(EMAIL);
+        assertThat(response.name()).isEqualTo("Ana");
+    }
+
+    @Test
+    @DisplayName("updateProfile con email nuevo que ya existe lanza EMAIL_ALREADY_REGISTERED")
+    void updateProfile_emailNuevoYaRegistrado_lanzaConflicto() {
+        User user = new User("Ana", EMAIL, BCRYPT_HASH, Role.USER);
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        when(userRepository.existsByEmail("otro@demo.com")).thenReturn(true);
+        UpdateProfileRequest request = new UpdateProfileRequest("Ana", "otro@demo.com", null);
+
+        BusinessException ex = catchThrowableOfType(
+                () -> service.updateProfile(EMAIL, request), BusinessException.class);
+
+        assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.EMAIL_ALREADY_REGISTERED);
+        verify(passwordEncoder, never()).encode(any());
+    }
+
+    @Test
+    @DisplayName("updateProfile con password nueva rehashea la contrasena")
+    void updateProfile_passwordNueva_rehasheaContrasena() {
+        User user = new User("Ana", EMAIL, BCRYPT_HASH, Role.USER);
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        when(passwordEncoder.encode("NuevaPass1!")).thenReturn("nuevo-hash");
+        UpdateProfileRequest request = new UpdateProfileRequest("Ana Actualizada", EMAIL, "NuevaPass1!");
+
+        UserResponse response = service.updateProfile(EMAIL, request);
+
+        assertThat(response.name()).isEqualTo("Ana Actualizada");
+        assertThat(user.getPasswordHash()).isEqualTo("nuevo-hash");
+        verify(passwordEncoder).encode("NuevaPass1!");
+    }
+
+    @Test
+    @DisplayName("updateProfile con password en blanco conserva el hash anterior")
+    void updateProfile_passwordEnBlanco_conservaHashAnterior() {
+        User user = new User("Ana", EMAIL, BCRYPT_HASH, Role.USER);
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        UpdateProfileRequest request = new UpdateProfileRequest("Ana", EMAIL, "");
+
+        UserResponse response = service.updateProfile(EMAIL, request);
+
+        assertThat(response.name()).isEqualTo("Ana");
+        assertThat(user.getPasswordHash()).isEqualTo(BCRYPT_HASH);
+        verify(passwordEncoder, never()).encode(any());
     }
 }

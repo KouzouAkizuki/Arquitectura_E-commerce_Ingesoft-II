@@ -15,6 +15,7 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly timestamp: string;
+  readonly declinedOrderNumber?: string;
 
   constructor(shape: ApiErrorShape) {
     super(shape.message);
@@ -22,6 +23,7 @@ export class ApiError extends Error {
     this.status = shape.status;
     this.code = shape.code;
     this.timestamp = shape.timestamp;
+    this.declinedOrderNumber = shape.declinedOrderNumber;
   }
 }
 
@@ -99,7 +101,7 @@ function normalizeApiError(error: AxiosError): ApiError {
   }
 
   if (status === 403) {
-    // Sin token válido (backend: `FORBIDDEN` en `AccessDeniedException`).
+    // Autenticado con rol insuficiente (backend: `FORBIDDEN` en `AccessDeniedException`).
     return new ApiError({
       status,
       code: 'FORBIDDEN',

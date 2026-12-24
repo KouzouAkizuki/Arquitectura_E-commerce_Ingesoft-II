@@ -24,7 +24,7 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
 /**
- * Orden de compra: historico inmutable de una transaccion
+ * Orden de compra: histórico inmutable de una transacción.
  */
 @Entity
 @Table(name = "orders")

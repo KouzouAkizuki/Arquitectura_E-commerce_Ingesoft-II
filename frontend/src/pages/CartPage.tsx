@@ -19,14 +19,10 @@ function formatPrice(value: number): string {
   return priceFormatter.format(value);
 }
 
-interface ItemError {
-  message: string;
-}
-
 export const CartPage: FC = () => {
   const { items, subtotal, itemCount, loading, error, update, remove, refresh } = useCart();
 
-  const [itemErrors, setItemErrors] = useState<Record<string, ItemError>>({});
+  const [errorsByItemId, setItemErrors] = useState<Record<string, string>>({});
   const [pendingIds, setPendingIds] = useState<Record<string, boolean>>({});
 
   const markPending = (itemId: string, pending: boolean): void => {
@@ -39,7 +35,7 @@ export const CartPage: FC = () => {
       if (message === null) {
         delete next[itemId];
       } else {
-        next[itemId] = { message };
+        next[itemId] = message;
       }
       return next;
     });
@@ -52,8 +48,6 @@ export const CartPage: FC = () => {
     markPending(item.id, true);
     setItemError(item.id, null);
     update(item.id, { quantity })
-      .then(() => {
-      })
       .catch((err: unknown) => {
         setItemError(
           item.id,
@@ -168,9 +162,9 @@ export const CartPage: FC = () => {
                     </button>
                   </div>
 
-                  {itemErrors[item.id] !== undefined ? (
+                  {errorsByItemId[item.id] !== undefined ? (
                     <p className={styles.itemError} role="alert">
-                      {itemErrors[item.id].message}
+                      {errorsByItemId[item.id]}
                     </p>
                   ) : null}
                 </div>

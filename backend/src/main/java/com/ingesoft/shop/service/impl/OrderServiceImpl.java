@@ -17,8 +17,8 @@ import com.ingesoft.shop.exception.BusinessException;
 import com.ingesoft.shop.exception.ErrorCode;
 import com.ingesoft.shop.repository.OrderRepository;
 import com.ingesoft.shop.repository.PaymentRepository;
-import com.ingesoft.shop.repository.UserRepository;
 import com.ingesoft.shop.service.IOrderService;
+import com.ingesoft.shop.service.support.UserResolver;
 
 /**
  * Implementación de {@link IOrderService}
@@ -26,22 +26,22 @@ import com.ingesoft.shop.service.IOrderService;
 @Service
 public class OrderServiceImpl implements IOrderService {
 
-    private final UserRepository userRepository;
     private final OrderRepository orderRepository;
     private final PaymentRepository paymentRepository;
+    private final UserResolver userResolver;
 
-    public OrderServiceImpl(UserRepository userRepository,
-            OrderRepository orderRepository,
-            PaymentRepository paymentRepository) {
-        this.userRepository = userRepository;
+    public OrderServiceImpl(OrderRepository orderRepository,
+            PaymentRepository paymentRepository,
+            UserResolver userResolver) {
         this.orderRepository = orderRepository;
         this.paymentRepository = paymentRepository;
+        this.userResolver = userResolver;
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<OrderResponse> myOrders(String email, int page, int size) {
-        User user = findUserByEmail(email);
+        User user = userResolver.getByEmail(email);
         Pageable pageable = PageRequest.of(page, size);
         return orderRepository.findByUserIdOrderByCreatedAtDesc(user.getId(), pageable)
                 .map(OrderResponse::from);
@@ -50,7 +50,7 @@ public class OrderServiceImpl implements IOrderService {
     @Override
     @Transactional(readOnly = true)
     public OrderDetailResponse myOrderDetail(String email, UUID id) {
-        User user = findUserByEmail(email);
+        User user = userResolver.getByEmail(email);
         Order order = orderRepository.findByUserIdAndId(user.getId(), id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND,
                         "La orden " + id + " no existe o no es tuya"));
@@ -58,9 +58,13 @@ public class OrderServiceImpl implements IOrderService {
         return OrderDetailResponse.from(order, payment);
     }
 
-    private User findUserByEmail(String email) {
-        return userRepository.findByEmail(email)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND,
-                        "No existe un usuario con el email " + email));
+    @Override
+    @Transactional(readOnly = true)
+    public OrderResponse myOrderDetailByNumber(String email, String orderNumber) {
+        User user = userResolver.getByEmail(email);
+        Order order = orderRepository.findByOrderNumberAndUserId(orderNumber, user.getId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND,
+                        "La orden " + orderNumber + " no existe o no es tuya"));
+        return OrderResponse.from(order);
     }
 }

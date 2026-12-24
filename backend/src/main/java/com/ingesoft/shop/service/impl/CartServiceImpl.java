@@ -17,8 +17,8 @@ import com.ingesoft.shop.exception.ErrorCode;
 import com.ingesoft.shop.repository.CartItemRepository;
 import com.ingesoft.shop.repository.CartRepository;
 import com.ingesoft.shop.repository.ProductRepository;
-import com.ingesoft.shop.repository.UserRepository;
 import com.ingesoft.shop.service.ICartService;
+import com.ingesoft.shop.service.support.UserResolver;
 
 /**
  * Implementación de {@link ICartService}
@@ -26,19 +26,19 @@ import com.ingesoft.shop.service.ICartService;
 @Service
 public class CartServiceImpl implements ICartService {
 
-    private final UserRepository userRepository;
     private final ProductRepository productRepository;
     private final CartRepository cartRepository;
     private final CartItemRepository cartItemRepository;
+    private final UserResolver userResolver;
 
-    public CartServiceImpl(UserRepository userRepository,
-            ProductRepository productRepository,
+    public CartServiceImpl(ProductRepository productRepository,
             CartRepository cartRepository,
-            CartItemRepository cartItemRepository) {
-        this.userRepository = userRepository;
+            CartItemRepository cartItemRepository,
+            UserResolver userResolver) {
         this.productRepository = productRepository;
         this.cartRepository = cartRepository;
         this.cartItemRepository = cartItemRepository;
+        this.userResolver = userResolver;
     }
 
     @Override
@@ -54,9 +54,9 @@ public class CartServiceImpl implements ICartService {
         Cart cart = findOrCreateCart(email);
         Product product = findAvailableProduct(request.productId());
 
-        CartItem existing = cart.getItems().stream()
-                .filter(item -> item.getProduct().getId().equals(product.getId()))
-                .findFirst()
+
+        CartItem existing = cartItemRepository
+                .findByCartIdAndProductId(cart.getId(), product.getId())
                 .orElse(null);
 
         int newQuantity = (existing != null ? existing.getQuantity() : 0) + request.quantity();
@@ -90,15 +90,9 @@ public class CartServiceImpl implements ICartService {
     }
 
     private Cart findOrCreateCart(String email) {
-        User user = findUserByEmail(email);
+        User user = userResolver.getByEmail(email);
         return cartRepository.findByUserId(user.getId())
                 .orElseGet(() -> cartRepository.save(new Cart(user)));
-    }
-
-    private User findUserByEmail(String email) {
-        return userRepository.findByEmail(email)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND,
-                        "No existe un usuario con el email " + email));
     }
 
     private Product findAvailableProduct(UUID productId) {

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { checkout } from '../../api/checkout';
+import { checkout, getCheckoutConfig } from '../../api/checkout';
 import { ApiError } from '../../api/client';
 import { useAuth } from '../../hooks/useAuth';
 import { useCart } from '../../hooks/useCart';
@@ -17,11 +17,13 @@ import { CheckoutPage } from '../CheckoutPage';
 
 vi.mock('../../api/checkout', () => ({
   checkout: vi.fn(),
+  getCheckoutConfig: vi.fn(),
 }));
 vi.mock('../../hooks/useAuth', () => ({ useAuth: vi.fn() }));
 vi.mock('../../hooks/useCart', () => ({ useCart: vi.fn() }));
 
 const checkoutMock = vi.mocked(checkout);
+const getCheckoutConfigMock = vi.mocked(getCheckoutConfig);
 const useAuthMock = vi.mocked(useAuth);
 const useCartMock = vi.mocked(useCart);
 
@@ -96,6 +98,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   useAuthMock.mockReturnValue(authValue({ user: demoUser }));
   useCartMock.mockReturnValue(cartValue());
+  getCheckoutConfigMock.mockResolvedValue({ shippingFee: 5000, currency: 'COP' });
 });
 
 describe('CheckoutPage', () => {
@@ -159,5 +162,29 @@ describe('CheckoutPage', () => {
     expect(screen.getByText('ORD-1A2B3C4D')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ver mis órdenes' })).toHaveAttribute('href', '/orders');
     expect(checkoutMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('muestra la tarifa de envío devuelta por el backend en el resumen', async () => {
+    getCheckoutConfigMock.mockResolvedValue({ shippingFee: 12000, currency: 'COP' });
+    renderPage();
+
+    expect(await screen.findByText('$ 12.000')).toBeInTheDocument();
+    expect(getCheckoutConfigMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('si la config del checkout falla muestra el envío como guion y no inventa un total', async () => {
+    getCheckoutConfigMock.mockRejectedValue(
+      new ApiError({
+        status: 500,
+        code: 'INTERNAL_ERROR',
+        message: 'Error interno',
+        timestamp: '2026-01-02T12:00:00Z',
+      }),
+    );
+    renderPage();
+
+    const dashes = await screen.findAllByText('—');
+    expect(dashes).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Pagar' })).toBeInTheDocument();
   });
 });

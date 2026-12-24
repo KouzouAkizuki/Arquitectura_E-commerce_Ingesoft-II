@@ -15,7 +15,7 @@ import com.ingesoft.shop.dto.response.OrderResponse;
 import com.ingesoft.shop.service.IOrderService;
 
 /**
- * Consulta de las ordenes del propio usuario autenticado (R2)
+ * Consulta de las ordenes del propio usuario autenticado.
  */
 @RestController
 @RequestMapping("/api/orders")
@@ -38,5 +38,11 @@ public class OrderController {
     public OrderDetailResponse myOrderDetail(Authentication authentication,
             @PathVariable UUID id) {
         return orderService.myOrderDetail(authentication.getName(), id);
+    }
+
+    @GetMapping("/number/{orderNumber}")
+    public OrderResponse myOrderDetailByNumber(Authentication authentication,
+            @PathVariable String orderNumber) {
+        return orderService.myOrderDetailByNumber(authentication.getName(), orderNumber);
     }
 }

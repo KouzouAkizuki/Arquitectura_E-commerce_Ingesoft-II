@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import com.ingesoft.shop.entity.User;
 
 /**
- * Repositorio de usuarios (R1).
+ * Repositorio de usuarios.
  */
 public interface UserRepository extends JpaRepository<User, UUID> {
 
