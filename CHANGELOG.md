@@ -5,9 +5,19 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/),
 y este proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
-## [1.2.1] — 2026-12-24
+## [1.2.2] — 2026-12-24
 
 ### Fixed
+
+- **Contenedor frontend (nginx) ejecutable como usuario no-root**: se
+  redirigen el PID (`/tmp/nginx.pid`), los logs (`/tmp/nginx-log-*`) y los
+  directorios temporales (`client_body`, `proxy`, `fastcgi`, `uwsgi`,
+  `scgi`) a `/tmp`, y se añade `ENTRYPOINT []` en `frontend/Dockerfile`.
+  Corrige los fallos `duplicate pid` y `Permission denied` al arrancar el
+  contenedor con `USER 101:101` (el usuario `nginx` de la imagen solo puede
+  escribir en `/tmp`).
+
+### Changed
 
 - **Parches de seguridad en dependencias del backend** (reduce el hallazgo
   CRITICAL/HIGH del JAR de 18 a 5): `tomcat-embed-core` 10.1.55 → 10.1.62
@@ -17,9 +27,6 @@ y este proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/
   CVE-2026-91777) y `org.postgresql:postgresql` 42.7.11 → 42.7.15 (corrige
   CVE-2026-54291). Versiones fijadas en `backend/pom.xml` vía propiedades
   administradas por Spring Boot; suite de 207 tests verde.
-
-### Changed
-
 - `release.yml`: el escaneo Trivy de la imagen pasa de bloqueante
   (`exit-code: 1`) a informativo (`exit-code: 0` con SARIF a la pestaña
   Security), alineado con `ci-build.yml`. Los hallazgos CRITICAL/HIGH
