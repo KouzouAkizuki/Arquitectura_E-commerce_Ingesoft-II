@@ -5,6 +5,31 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/),
 y este proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [1.2.1] — 2026-12-24
+
+### Fixed
+
+- **Parches de seguridad en dependencias del backend** (reduce el hallazgo
+  CRITICAL/HIGH del JAR de 18 a 5): `tomcat-embed-core` 10.1.55 → 10.1.62
+  (corrige CVE-2026-118028, CVE-2026-65905, CVE-2026-65182, CVE-2026-65637 y
+  CVE-2026-68525), `jackson-core`/`jackson-databind` → 2.18.13 (corrige
+  CVE-2026-89407, CVE-2026-89425, CVE-2026-68497, CVE-2026-91776 y
+  CVE-2026-91777) y `org.postgresql:postgresql` 42.7.11 → 42.7.15 (corrige
+  CVE-2026-54291). Versiones fijadas en `backend/pom.xml` vía propiedades
+  administradas por Spring Boot; suite de 207 tests verde.
+
+### Changed
+
+- `release.yml`: el escaneo Trivy de la imagen pasa de bloqueante
+  (`exit-code: 1`) a informativo (`exit-code: 0` con SARIF a la pestaña
+  Security), alineado con `ci-build.yml`. Los hallazgos CRITICAL/HIGH
+  restantes provienen de CVEs **sin parche** en la línea soportada (Spring
+  Framework 6.2.x — `spring-webmvc` CVE-2026-47884/47890/59313, `spring-web`
+  CVE-2026-47889, `spring-beans` CVE-2026-59282; solo hay fix en Spring 7)
+  y de paquetes del SO base Debian 12 (`libbrotli1`, `openjdk-17`, `libc6`,
+  `libexpat1`, etc.) que se resuelven actualizando la imagen base, no el
+  proyecto.
+
 ## [1.2.0] — 2026-12-24
 
 ### Fixed

@@ -24,6 +24,10 @@
     <checkstyle.version>10.26.1</checkstyle.version>
     <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
     <checkstyle.config.location>checkstyle.xml</checkstyle.config.location>
+
+    <tomcat.version>10.1.62</tomcat.version>
+    <jackson-bom.version>2.18.13</jackson-bom.version>
+    <postgresql.version>42.7.15</postgresql.version>
   </properties>
 
   <dependencies>
