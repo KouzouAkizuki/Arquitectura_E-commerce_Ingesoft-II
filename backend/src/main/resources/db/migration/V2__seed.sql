@@ -17,7 +17,7 @@
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
--- USERS (R1): 1 administrador + 1 usuario demo
+-- USERS: 1 administrador + 1 usuario demo
 -- -----------------------------------------------------------------------------
 INSERT INTO users (id, name, email, password_hash, role, active, created_at) VALUES
     ('00000000-0000-0000-0000-000000000001',
@@ -36,7 +36,7 @@ INSERT INTO users (id, name, email, password_hash, role, active, created_at) VAL
      CURRENT_TIMESTAMP);
 
 -- -----------------------------------------------------------------------------
--- PRODUCTS (R5): 8 productos de ejemplo con precio (COP) y stock coherentes.
+-- PRODUCTS: 8 productos de ejemplo con precio (COP) y stock coherentes.
 -- -----------------------------------------------------------------------------
 INSERT INTO products (id, name, description, price, stock, image_url, available, updated_at) VALUES
     ('00000000-0000-0000-0000-000000000101',

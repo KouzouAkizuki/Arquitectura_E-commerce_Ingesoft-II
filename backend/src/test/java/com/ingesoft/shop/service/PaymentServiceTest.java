@@ -17,10 +17,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 
 import com.ingesoft.shop.dto.request.PaymentData;
 import com.ingesoft.shop.entity.Payment;
 import com.ingesoft.shop.enums.PaymentStatus;
+import com.ingesoft.shop.exception.BusinessException;
+import com.ingesoft.shop.exception.ErrorCode;
 import com.ingesoft.shop.repository.PaymentRepository;
 import com.ingesoft.shop.service.impl.PaymentServiceImpl;
 import com.ingesoft.shop.service.payment.PaymentResult;
@@ -44,7 +47,7 @@ class PaymentServiceTest {
     }
 
     @Test
-    @DisplayName("R4: pago confirmado persiste el Payment CONFIRMED con su transactionId")
+    @DisplayName("pago confirmado persiste el Payment CONFIRMED con su transactionId")
     void process_pagoConfirmado_persistePagoConfirmado() {
         when(paymentRepository.save(any(Payment.class))).thenAnswer(invocation -> invocation.getArgument(0));
         PaymentData data = new PaymentData("tarjeta", "4242424242424242", "Ana Test");
@@ -70,7 +73,7 @@ class PaymentServiceTest {
     }
 
     @Test
-    @DisplayName("R4: tarjeta ...0002 => Payment persistido FAILED con su failureReason")
+    @DisplayName("tarjeta ...0002 => Payment persistido FAILED con su failureReason")
     void process_pagoRechazado_persistePagoFallido() {
         when(paymentRepository.save(any(Payment.class))).thenAnswer(invocation -> invocation.getArgument(0));
         PaymentData data = new PaymentData("tarjeta", "42424242420002", "Ana Test");
@@ -94,28 +97,43 @@ class PaymentServiceTest {
     }
 
     @Test
-    @DisplayName("R4: sin orderId no se procesa ni persiste nada")
-    void process_sinOrderId_lanzaIllegalArgumentException() {
+    @DisplayName("sin orderId se lanza BusinessException INVALID_PAYMENT_DATA (400, no 500)")
+    void process_sinOrderId_lanzaBusinessExceptionInvalidPaymentData() {
         PaymentData data = new PaymentData("tarjeta", "4242424242424242", "Ana Test");
 
-        IllegalArgumentException ex = catchThrowableOfType(
+        BusinessException ex = catchThrowableOfType(
                 () -> service.process(null, new BigDecimal("10.00"), data),
-                IllegalArgumentException.class);
+                BusinessException.class);
 
         assertThat(ex).isNotNull();
+        assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.INVALID_PAYMENT_DATA);
+        assertThat(ex.getErrorCode().getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
         verify(paymentRepository, never()).save(any(Payment.class));
     }
 
     @Test
-    @DisplayName("R4: monto negativo no se procesa ni persiste nada")
-    void process_montoNegativo_lanzaIllegalArgumentException() {
-        PaymentData data = new PaymentData("tarjeta", "4242424242424242", "Ana Test");
-
-        IllegalArgumentException ex = catchThrowableOfType(
-                () -> service.process(ORDER_ID, new BigDecimal("-1"), data),
-                IllegalArgumentException.class);
+    @DisplayName("sin paymentData se lanza BusinessException INVALID_PAYMENT_DATA")
+    void process_sinPaymentData_lanzaBusinessExceptionInvalidPaymentData() {
+        BusinessException ex = catchThrowableOfType(
+                () -> service.process(ORDER_ID, new BigDecimal("10.00"), null),
+                BusinessException.class);
 
         assertThat(ex).isNotNull();
+        assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.INVALID_PAYMENT_DATA);
+        verify(paymentRepository, never()).save(any(Payment.class));
+    }
+
+    @Test
+    @DisplayName("monto negativo se lanza BusinessException INVALID_PAYMENT_DATA (no 500)")
+    void process_montoNegativo_lanzaBusinessExceptionInvalidPaymentData() {
+        PaymentData data = new PaymentData("tarjeta", "4242424242424242", "Ana Test");
+
+        BusinessException ex = catchThrowableOfType(
+                () -> service.process(ORDER_ID, new BigDecimal("-1"), data),
+                BusinessException.class);
+
+        assertThat(ex).isNotNull();
+        assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.INVALID_PAYMENT_DATA);
         verify(paymentRepository, never()).save(any(Payment.class));
     }
 }

@@ -4,6 +4,8 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { ProtectedRoute } from './ProtectedRoute';
 
+import styles from '../styles/Page.module.css';
+
 interface AdminRouteProps {
   /** Ruta admin a renderizar si la sesión tiene rol `ADMIN`. */
   children: ReactNode;
@@ -11,9 +13,9 @@ interface AdminRouteProps {
 
 /** Pantalla 403 para sesiones autenticadas sin rol ADMIN (denegación explícita). */
 const AccessDenied: FC = () => (
-  <main className="page" role="alert">
-    <h1>403 — Acceso denegado</h1>
-    <p className="page__description">
+  <main className={styles.page} role="alert">
+    <h1 className={styles.title}>403 — Acceso denegado</h1>
+    <p className={styles.description}>
       Esta sección es exclusiva para administradores. Inicie sesión con una
       cuenta de administrador para continuar.
     </p>

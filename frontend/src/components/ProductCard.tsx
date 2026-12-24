@@ -5,6 +5,7 @@ import { ApiError } from '../api/client';
 import { useAuth } from '../hooks/useAuth';
 import { useCart } from '../hooks/useCart';
 import type { ProductResponse } from '../types/product';
+import { productSlug } from '../utils/slug';
 
 import styles from '../styles/ProductCard.module.css';
 
@@ -101,7 +102,7 @@ export const ProductCard: FC<ProductCardProps> = ({ product }) => {
   };
 
   return (
-    <article className={styles.card}>
+    <article className={styles.card} data-testid={`product-card-${productSlug(product.name)}`}>
       <Link to={`/product/${product.id}`} className={styles.media} tabIndex={-1} aria-hidden="true">
         {product.imageUrl && !imageFailed ? (
           <img

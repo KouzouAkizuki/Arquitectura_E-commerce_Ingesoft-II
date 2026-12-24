@@ -1,560 +1,147 @@
 # E-commerce simplificado con checkout
 
-> **Arquitectura E-commerce Ingesoft II** — Prueba técnica FullStack, Ingeniería de Software II (Ingesoft).
+> E-commerce full-stack (Spring Boot + React) con carrito, checkout y pago simulado — prueba técnica Ingesoft II.
 
-E-commerce de un solo dominio (productos de tecnología) con registro de usuario,
-catálogo, carrito, checkout y pago **simulado**. El proyecto está **completo**:
-todos los módulos del enunciado están implementados, con pruebas unitarias y de
-contrato (backend) y de componentes (frontend), y verificados end-to-end
-(puntos de control CP-1…CP-5 desde base de datos limpia).
+[![CI](https://github.com/ShryhakAkizuki/Arquitectura_E-commerce_Ingesoft-II/actions/workflows/ci.yml/badge.svg)](https://github.com/ShryhakAkizuki/Arquitectura_E-commerce_Ingesoft-II/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/ShryhakAkizuki/Arquitectura_E-commerce_Ingesoft-II/actions/workflows/codeql.yml/badge.svg)](https://github.com/ShryhakAkizuki/Arquitectura_E-commerce_Ingesoft-II/actions/workflows/codeql.yml)
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
+![Java 17](https://img.shields.io/badge/Java-17-orange)
+![Node 20](https://img.shields.io/badge/Node-20-green)
 
-**Última actualización de la documentación:** 2026-11-22.
+![Catálogo público con los 8 productos del seed, grilla paginada y buscador](docs/screenshots/01-catalogo.png)
+![Checkout confirmado con la orden en estado PAID y número de orden](docs/screenshots/06-checkout-exito.png)
+![Panel de órdenes del administrador con filtro por estado](docs/screenshots/12-admin-ordenes.png)
 
----
+## Ejecución
 
-## Estado del proyecto (por módulo)
+### A. Docker (recomendado)
 
-| Módulo | Notas |
-|--------|-------|
-| **Infraestructura** (Spring Boot, Maven, Flyway, perfiles) | Perfil `postgres` (default) y `h2` (plan B sin PostgreSQL); esquema completo versionado |
-| **Esquema de BD completo** (users, products, carts, cart_items, orders, order_items, payments) | [`V1__init.sql`](backend/src/main/resources/db/migration/V1__init.sql) + seed demo en [`V2__seed.sql`](backend/src/main/resources/db/migration/V2__seed.sql) |
-| **Auth** (registro, login, JWT, perfil propio) | Endpoints `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/users/me`, `PUT /api/users/me` |
-| **Catálogo** (listado público, detalle, CRUD + stock admin) | Endpoints `GET /api/products`, `GET /api/products/{id}`, `GET|POST|PUT|DELETE|PATCH /api/admin/products/**` |
-| **Carrito** (ver, agregar, cambiar cantidad, eliminar ítem) | Endpoints `GET /api/cart`, `POST /api/cart/items`, `PATCH|DELETE /api/cart/items/{itemId}`; validación de stock `INSUFFICIENT_STOCK` |
-| **Checkout** (crear orden con pago simulado) | Endpoint `POST /api/checkout`; transaccional con bloqueos pesimistas (`SELECT ... FOR UPDATE`) contra sobreventa; pago simulado con tarjeta de rechazo configurable; la orden queda `PENDING` si el pago se rechaza |
-| **Órdenes** (consultar las propias y gestión admin) | Endpoints `GET /api/orders/mine`, `GET /api/orders/mine/{id}` (usuario) y `GET /api/admin/orders`, `GET /api/admin/orders/{id}`, `PATCH /api/admin/orders/{id}/status` (admin); máquina de estados `PENDING → PAID → SHIPPED → DELIVERED` (+ `CANCELLED`); restitución de stock al cancelar una orden `PAID` |
-| **Frontend** (React 18 + TypeScript + Vite, SPA) | Sesión global con JWT + perfil ([`AuthContext.tsx`](frontend/src/context/AuthContext.tsx)), estado global del carrito con el backend como fuente de verdad ([`CartContext.tsx`](frontend/src/context/CartContext.tsx), acceso vía [`useCart.ts`](frontend/src/hooks/useCart.ts)), capa de datos Axios espejo del contrato del backend ([`api/`](frontend/src/api)), rutas protegidas ([`ProtectedRoute.tsx`](frontend/src/components/ProtectedRoute.tsx), [`AdminRoute.tsx`](frontend/src/components/AdminRoute.tsx)) y navegación por sesión con insignia de carrito ([`Navbar.tsx`](frontend/src/components/Navbar.tsx)); páginas implementadas: [`LoginPage.tsx`](frontend/src/pages/LoginPage.tsx) (login con redirección por rol), [`RegisterPage.tsx`](frontend/src/pages/RegisterPage.tsx) (registro con confirmación de contraseña), [`ProfilePage.tsx`](frontend/src/pages/ProfilePage.tsx) (edición de perfil con reautenticación al cambiar el email), [`CatalogPage.tsx`](frontend/src/pages/CatalogPage.tsx) (catálogo público paginado con búsqueda), [`ProductDetailPage.tsx`](frontend/src/pages/ProductDetailPage.tsx) (detalle con cantidad limitada al stock y «Agregar al carrito»), [`CartPage.tsx`](frontend/src/pages/CartPage.tsx) (carrito: edición de cantidades con [`QuantitySelector.tsx`](frontend/src/components/QuantitySelector.tsx), eliminación de ítems y subtotal provisto por el backend; «Ir a checkout» lleva a `/checkout`), [`CheckoutPage.tsx`](frontend/src/pages/CheckoutPage.tsx) (checkout: dirección de envío, pago simulado, resumen del pedido con envío fijo, pantalla de éxito y pantalla de pago rechazado con reintento), [`MyOrdersPage.tsx`](frontend/src/pages/MyOrdersPage.tsx) (mis órdenes paginadas con insignia de estado, total y enlace al detalle), [`OrderDetailPage.tsx`](frontend/src/pages/OrderDetailPage.tsx) (detalle de orden: ítems con subtotales, totales, envío y pago), [`AdminProductsPage.tsx`](frontend/src/pages/admin/AdminProductsPage.tsx) (panel admin: CRUD de productos, ajuste de stock y desactivación), [`AdminOrdersPage.tsx`](frontend/src/pages/admin/AdminOrdersPage.tsx) (panel admin de órdenes: filtro por estado y transiciones de la máquina de estados) y [`StatusBadge.tsx`](frontend/src/components/StatusBadge.tsx) (insignia de estado reutilizable) |
-| **Seguridad** (Spring Security, roles, filtros JWT, errores 401/403) | Política de rutas por rol en [`SecurityConfig.java`](backend/src/main/java/com/ingesoft/shop/config/SecurityConfig.java) |
-| **Excepciones globales** (contrato de error `ApiError` + `ErrorCode`) | [`GlobalExceptionHandler.java`](backend/src/main/java/com/ingesoft/shop/exception/GlobalExceptionHandler.java) |
-| **Documentación** (arquitectura, API) | Carpeta [`docs/`](docs) |
+Requiere Docker Desktop con Docker Compose.
 
----
+```bash
+docker compose up --build
+# Frontend: http://localhost:5174 · API: http://localhost:8081/api
+```
+
+### B. Desarrollo local
+
+Requiere JDK 17, Node ≥ 18 y PostgreSQL 15 en `localhost:5432`
+(`CREATE DATABASE shop;`; el esquema y el seed los crea Flyway al arrancar).
+
+```bash
+npm install
+npm run dev   # frontend en http://localhost:5173 · backend en :8080
+```
+
+### C. Sin PostgreSQL
+
+Requiere JDK 17 y Node ≥ 18. Usa H2 en memoria con las mismas migraciones.
+
+```bash
+npm run backend:h2
+```
+
+## Credenciales demo
+
+| Rol | Email | Contraseña |
+|-----|-------|------------|
+| ADMIN | `admin@demo.com` | `Admin123!` |
+| USER | `user@demo.com` | `User123!` |
+
+Para el checkout simulado, cualquier tarjeta se acepta **salvo** las terminadas
+en `0002` (p. ej. `4242 4242 4242 0002`), que devuelven `402 PAYMENT_DECLINED`
+y dejan la orden en `PENDING`.
 
 ## Documentación
 
 | Documento | Contenido |
 |-----------|-----------|
-| [docs/arquitectura.md](docs/arquitectura.md) | Visión de conjunto, capas, flujo de una petición, estado final por módulo, E2E y capturas |
-| [docs/api.md](docs/api.md) | Endpoints implementados (Auth, Users, Products, Carrito, Checkout, Órdenes), contrato de errores, credenciales demo |
-| [docs/screenshots/](docs/screenshots) | Capturas del flujo completo (catálogo, carrito, checkout éxito/rechazo, órdenes, paneles admin, Swagger) |
+| [docs/configuracion.md](docs/configuracion.md) | Variables de entorno, perfiles y parámetros de negocio |
+| [docs/arquitectura.md](docs/arquitectura.md) | Visión de conjunto, capas, modelo de datos, seguridad y E2E |
+| [docs/api.md](docs/api.md) | Referencia de los 23 endpoints, contrato de errores y ejemplos `curl` |
+| [docs/seguridad.md](docs/seguridad.md) | Autenticación JWT, autorización, CORS y política de secretos |
+| [docs/operaciones.md](docs/operaciones.md) | Despliegue, Docker Compose, CI y operación |
+| [docs/screenshots/](docs/screenshots/) | Capturas del flujo completo (13 imágenes) |
 
-Documentación interactiva de la API (Swagger UI, disponible al ejecutar el backend):
+Documentación interactiva de la API (Swagger UI) al ejecutar el backend:
 <http://localhost:8080/swagger-ui.html>
 
----
+## Stack
 
-## Stack tecnológico
+| Componente | Tecnología |
+|------------|------------|
+| Backend | Java 17 · Spring Boot 3.5 · Spring Security (JWT HS256) · Spring Data JPA · Flyway |
+| Frontend | React 18 · TypeScript 5.6 · Vite 5 · React Router 6 · Axios |
+| Infra | PostgreSQL 15 (default) / H2 2.x (perfil `h2`) · Docker Compose · nginx · GitHub Actions (CI, CodeQL, E2E) |
 
-### Backend
+## Estructura del repo
 
-| Tecnología | Versión | Propósito |
-|------------|---------|-----------|
-| Java | 17 | Lenguaje del backend |
-| Spring Boot | 3.5.x | Framework principal |
-| Spring Security | 6.x (gestionado) | Autenticación JWT, roles, política de rutas |
-| Spring Data JPA | 3.x (gestionado) | Persistencia (Hibernate) |
-| Bean Validation | 3.x (gestionado) | Validación de entrada en DTOs (`@Valid`) |
-| JJWT | 0.12.7 | Emisión y validación de tokens JWT (HS256) |
-| Flyway | 10.x (gestionado) | Migraciones versionadas del esquema |
-| PostgreSQL | 15+ | Base de datos local (perfil por defecto) |
-| H2 | 2.x (runtime) | Base de datos embebida (perfil `h2`, plan B para máquinas sin PostgreSQL) |
-| SpringDoc OpenAPI | 2.10.0 | Swagger UI / OpenAPI |
-| Checkstyle | 10.26.1 | Linter, corrió en fase `validate` de Maven |
-| JUnit 5 + Mockito | (test) | Pruebas unitarias |
-| spring-security-test | (test) | Pruebas de contrato de API con MockMvc |
-
-### Frontend
-
-| Tecnología | Versión | Propósito |
-|------------|---------|-----------|
-| React | 18.3 | UI |
-| TypeScript | 5.6 | Tipado estático del contrato del backend |
-| Vite | 5.4 | Dev server (puerto `5173` fijo) y build |
-| React Router | 6.28 | Ruteo de la SPA |
-| Axios | 1.7 | Cliente HTTP con inyección de JWT |
-| ESLint | 8.57 | Linter (`npm run lint` en `frontend/`) |
-| Prettier | 3.4 | Formateador (`npm run format` en `frontend/`) |
-
-### Raíz del monorepo
-
-| Herramienta | Propósito |
-|-------------|-----------|
-| Node.js ≥ 18 + `concurrently` | Script `npm run dev` que levanta backend y frontend a la vez |
-
----
-
-## Estructura del proyecto
-
-```
+```text
 Arquitectura_E-commerce_Ingesoft-II/
-├── package.json                  # Scripts del monorepo (npm run dev)
-├── LICENSE
-├── README.md
-├── docs/                         # Documentación del proyecto
-│   ├── api.md
-│   ├── arquitectura.md
-│   └── screenshots/              # Capturas del flujo completo (13 PNG)
-├── scripts/
-│   ├── e2e-checkpoints.ps1       # Verificación E2E (57 aserciones)
-│   ├── capture-screenshots.cjs   # Regenera las capturas (puppeteer-core + Edge)
-│   └── package.json              # Dependencias del script de capturas
-├── frontend/                     # Frontend (React 18 + TypeScript + Vite)
-│   ├── index.html
-│   ├── package.json
-│   ├── vite.config.ts
-│   ├── tsconfig.json
-│   ├── tsconfig.node.json
-│   ├── .eslintrc.cjs
-│   ├── .prettierrc
-│   └── src/
-│       ├── main.tsx
-│       ├── App.tsx
-│       ├── api/
-│       │   ├── client.ts
-│       │   ├── admin.ts
-│       │   ├── auth.ts
-│       │   ├── cart.ts
-│       │   ├── checkout.ts
-│       │   ├── orders.ts
-│       │   └── products.ts
-│       ├── components/
-│       │   ├── admin/
-│       │   │   └── ProductForm.tsx
-│       │   ├── AdminRoute.tsx
-│       │   ├── EmptyState.tsx
-│       │   ├── Layout.tsx
-│       │   ├── Navbar.tsx
-│       │   ├── Pagination.tsx
-│       │   ├── ProductCard.tsx
-│       │   ├── ProtectedRoute.tsx
-│       │   ├── QuantitySelector.tsx
-│       │   └── StatusBadge.tsx
-│       ├── context/
-│       │   ├── AuthContext.tsx
-│       │   └── CartContext.tsx
-│       ├── hooks/
-│       │   ├── useAuth.ts
-│       │   └── useCart.ts
-│       ├── pages/
-│       │   ├── admin/
-│       │   │   ├── AdminOrdersPage.tsx
-│       │   │   └── AdminProductsPage.tsx
-│       │   ├── CartPage.tsx
-│       │   ├── CatalogPage.tsx
-│       │   ├── CheckoutPage.tsx
-│       │   ├── LoginPage.tsx
-│       │   ├── MyOrdersPage.tsx
-│       │   ├── OrderDetailPage.tsx
-│       │   ├── ProductDetailPage.tsx
-│       │   ├── ProfilePage.tsx
-│       │   └── RegisterPage.tsx
-│       ├── styles/
-│       │   ├── AdminOrdersPage.module.css
-│       │   ├── AdminProductsPage.module.css
-│       │   ├── CartPage.module.css
-│       │   ├── CatalogPage.module.css
-│       │   ├── CheckoutPage.module.css
-│       │   ├── EmptyState.module.css
-│       │   ├── global.css
-│       │   ├── Layout.module.css
-│       │   ├── LoginPage.module.css
-│       │   ├── MyOrdersPage.module.css
-│       │   ├── Navbar.module.css
-│       │   ├── OrderDetailPage.module.css
-│       │   ├── Pagination.module.css
-│       │   ├── ProductCard.module.css
-│       │   ├── ProductDetailPage.module.css
-│       │   ├── ProductForm.module.css
-│       │   ├── ProfilePage.module.css
-│       │   ├── QuantitySelector.module.css
-│       │   ├── RegisterPage.module.css
-│       │   └── StatusBadge.module.css
-│       └── types/
-│           ├── api.ts
-│           ├── auth.ts
-│           ├── cart.ts
-│           ├── order.ts
-│           └── product.ts
-└── backend/
-    ├── mvnw / mvnw.cmd           # Maven Wrapper
-    ├── pom.xml
-    ├── checkstyle.xml            # Reglas del linter
-    ├── .mvn/                     # Config del Maven Wrapper
-    └── src/
-        ├── main/
-        │   ├── java/com/ingesoft/shop/
-        │   │   ├── ShopApplication.java            # Punto de entrada Spring Boot
-        │   │   ├── config/
-        │   │   │   ├── CorsConfig.java             # CORS para el frontend (localhost:5173)
-        │   │   │   └── SecurityConfig.java         # Política de rutas y roles, BCrypt, 401/403
-        │   │   ├── controller/
-        │   │   │   ├── AdminOrderController.java
-        │   │   │   ├── AdminProductController.java
-        │   │   │   ├── AuthController.java
-        │   │   │   ├── CartController.java
-        │   │   │   ├── CheckoutController.java
-        │   │   │   ├── OrderController.java
-        │   │   │   ├── ProductController.java
-        │   │   │   └── UserController.java
-        │   │   ├── dto/
-        │   │   │   ├── request/
-        │   │   │   │   ├── AddCartItemRequest.java
-        │   │   │   │   ├── AdjustStockRequest.java
-        │   │   │   │   ├── CheckoutRequest.java
-        │   │   │   │   ├── LoginRequest.java
-        │   │   │   │   ├── PaymentData.java
-        │   │   │   │   ├── ProductRequest.java
-        │   │   │   │   ├── RegisterRequest.java
-        │   │   │   │   ├── UpdateCartItemRequest.java
-        │   │   │   │   ├── UpdateOrderStatusRequest.java
-        │   │   │   │   └── UpdateProfileRequest.java
-        │   │   │   └── response/
-        │   │   │       ├── CartItemResponse.java
-        │   │   │       ├── CartResponse.java
-        │   │   │       ├── LoginResponse.java
-        │   │   │       ├── OrderDetailResponse.java
-        │   │   │       ├── OrderResponse.java
-        │   │   │       ├── ProductResponse.java
-        │   │   │       └── UserResponse.java
-        │   │   ├── entity/
-        │   │   │   ├── Cart.java
-        │   │   │   ├── CartItem.java
-        │   │   │   ├── Order.java
-        │   │   │   ├── OrderItem.java
-        │   │   │   ├── Payment.java
-        │   │   │   ├── Product.java
-        │   │   │   └── User.java
-        │   │   ├── enums/
-        │   │   │   ├── OrderStatus.java
-        │   │   │   ├── PaymentStatus.java
-        │   │   │   └── Role.java
-        │   │   ├── exception/
-        │   │   │   ├── ApiError.java
-        │   │   │   ├── BusinessException.java
-        │   │   │   ├── ErrorCode.java
-        │   │   │   └── GlobalExceptionHandler.java
-        │   │   ├── repository/
-        │   │   │   ├── CartItemRepository.java
-        │   │   │   ├── CartRepository.java
-        │   │   │   ├── OrderItemRepository.java
-        │   │   │   ├── OrderRepository.java
-        │   │   │   ├── PaymentRepository.java
-        │   │   │   ├── ProductRepository.java
-        │   │   │   └── UserRepository.java
-        │   │   ├── security/
-        │   │   │   ├── AppUserDetailsService.java
-        │   │   │   ├── JwtAuthFilter.java
-        │   │   │   └── JwtTokenProvider.java(HS256)
-        │   │   └── service/
-        │   │       ├── IAuthService.java
-        │   │       ├── ICartService.java
-        │   │       ├── ICheckoutService.java
-        │   │       ├── IOrderAdminService.java
-        │   │       ├── IOrderService.java
-        │   │       ├── IPaymentService.java
-        │   │       ├── IProductAdminService.java
-        │   │       ├── IProductService.java
-        │   │       ├── impl/
-        │   │       │   ├── AuthServiceImpl.java
-        │   │       │   ├── CartServiceImpl.java
-        │   │       │   ├── CheckoutServiceImpl.java
-        │   │       │   ├── OrderAdminServiceImpl.java
-        │   │       │   ├── OrderServiceImpl.java
-        │   │       │   ├── PaymentServiceImpl.java
-        │   │       │   ├── ProductAdminServiceImpl.java
-        │   │       │   └── ProductServiceImpl.java
-        │   │       └── payment/
-        │   │           ├── IPaymentProvider.java
-        │   │           ├── PaymentResult.java
-        │   │           └── SimulatedPaymentProvider.java
-        │   └── resources/
-        │       ├── application.yml
-        │       └── db/migration/
-        │           ├── V1__init.sql
-        │           └── V2__seed.sql
-        └── test/
+├── backend/            # API REST Spring Boot
+├── frontend/           # SPA React + TypeScript
+├── docs/               # Documentación
+├── scripts/            # Verificación E2E y generador de capturas
+├── .github/            # Workflows de CI, CodeQL y E2E
+├── docker-compose.yml  # Postgres + backend + frontend
+├── package.json        # Scripts del monorepo
+├── CHANGELOG.md        # Historial de cambios
+└── LICENSE             # AGPL-3.0
 ```
 
----
+El árbol completo de `src/` está en [docs/arquitectura.md](docs/arquitectura.md).
 
-## Requisitos previos
-
-| Herramienta | Versión mínima | Notas |
-|-------------|----------------|-------|
-| JDK | 17 | Se recomienda 17 LTS o superior |
-| Maven | 3.8+ | **No es necesario instalarlo**: el proyecto incluye `mvnw` / `mvnw.cmd` (Maven Wrapper) |
-| Node.js | ≥ 18 | Script raíz `npm run dev` (concurrently) y frontend (Vite, ESLint, Prettier) |
-| PostgreSQL | 15+ | **Requerida** para el perfil por defecto. Sin PostgreSQL use el perfil `h2` (plan B, ver [Ejecución](#ejecución)) |
-
-### Base de datos (perfil por defecto: `postgres`)
-
-Cree la base de datos local:
-
-```sql
-CREATE DATABASE shop;
-```
-
-Las credenciales de conexión están fijadas en
-[`application.yml`](backend/src/main/resources/application.yml)
-(usuario `postgres`, contraseña `admin`, host `localhost:5432`): Las cuales seran cambiadas eventualmente a variables de entorno para mayor seguridad.
-
-El resto (tablas, índices, datos demo) lo crea **Flyway automáticamente** al
-iniciar el backend: no hay scripts manuales que ejecutar.
-
-> ¿Sin PostgreSQL? Use el perfil `h2` (base de datos embebida en memoria con
-> `MODE=PostgreSQL` y las mismas migraciones):
-> `mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=h2`.
-
-### Variables de entorno
-
-[`application.yml`](backend/src/main/resources/application.yml) expone un único
-placeholder de entorno (convención `${VAR:default}`):
-
-| Variable | Default | Descripción |
-|----------|---------|-------------|
-| `JWT_SECRET` | placeholder de desarrollo (64+ chars) | Clave HMAC-SHA256 con que se firman los tokens JWT. **Debe exportarse un valor propio en cualquier entorno que no sea desarrollo local** |
-
-El resto de la configuración (datasource, expiración del token de 2 h,
-parámetros del checkout) está fijada directamente en el `application.yml`.
-
----
-
-## Ejecución
-
-### 1. Backend
+## Verificación rápida
 
 ```bash
-cd backend
+cd backend && mvnw.cmd test   # Windows · ./mvnw test en Linux/macOS
+cd frontend && npm run test   # Vitest + React Testing Library
 ```
 
-**Opción A — Perfil `postgres` (default, requiere PostgreSQL local):**
+El linter **Checkstyle** corre en la fase `validate` de Maven: cualquier build
+falla si el código viola [backend/checkstyle.xml](backend/checkstyle.xml).
+La verificación end-to-end (puntos de control CP-1…CP-5 contra base de datos
+limpia) está en [scripts/e2e-checkpoints.ps1](scripts/e2e-checkpoints.ps1).
 
-```bash
-# Windows (cmd)
-mvnw.cmd spring-boot:run
-# Linux / macOS
-./mvnw spring-boot:run
-```
+## Estado y versiones
 
-**Opción B — Perfil `h2` (plan B, sin PostgreSQL):**
+Módulos completos, verificación E2E en verde, v1.1.0. Historial en
+[CHANGELOG.md](CHANGELOG.md).
 
-```bash
-# Windows (cmd)
-mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=h2
-# Linux / macOS
-./mvnw spring-boot:run -Dspring-boot.run.profiles=h2
-```
+## CI/CD de imágenes Docker (GHCR)
 
-El backend queda disponible en <http://localhost:8080>.
-Swagger UI: <http://localhost:8080/swagger-ui.html>.
+Pipeline reproducible de construcción, etiquetado y publicación de imágenes
+en **GitHub Container Registry** (GHCR), gobernado por **tags semánticos** y
+el **CHANGELOG**. Detalles completos en [docs/operaciones.md](docs/operaciones.md).
 
-### 2. Frontend
+| Workflow | Disparador | Qué hace |
+|----------|------------|----------|
+| [`release.yml`](.github/workflows/release.yml) | push de tag `vX.Y.Z` | Valida formato semántico + presencia en CHANGELOG + orden de versiones; construye multiarquitectura; publica en GHCR con etiquetas deterministas; attestation + SBOM; escaneo Trivy (umbral CRITICAL/HIGH = 0); verificación de secretos; crea el release de GitHub con las notas del CHANGELOG |
+| [`ci-build.yml`](.github/workflows/ci-build.yml) | push a ramas y PRs | Push: construye **sin publicar**. PR: publica con etiqueta **efímera** `pr-<n>-sha-<corto>` y la limpia al cerrar |
 
-```bash
-cd frontend
-npm install
-npm run dev   # Vite → http://localhost:5173
-```
+### Estrategia de etiquetas (release)
 
-Por defecto la API apunta a `http://localhost:8080/api`; para señalar otro
-entorno, cree `frontend/.env.local` con
-`VITE_API_URL=http://<host>:8080/api` ([`client.ts`](frontend/src/api/client.ts)).
+| Etiqueta | Cuándo | Propósito |
+|----------|--------|-----------|
+| `<versión>` (ej. `1.2.0`) | siempre | versión limpia del tag, sin prefijo `v` |
+| `<major>` (ej. `1`) | siempre | major flotante, se actualiza automáticamente |
+| `<major>.<minor>` (ej. `1.2`) | siempre | major.minor flotante |
+| `latest` | solo releases estables | nunca en prereleases (`-rc`, `-beta`, …) |
+| `sha-<corto>` | siempre | inmutable, derivada del SHA del commit → auditoría y rollback |
 
-### 3. Todo junto (script raíz)
+### Secretos: política
 
-```bash
-npm install   # una sola vez
-npm run dev   # levanta backend y frontend con concurrently
-```
-
-> El script raíz `backend` usa `mvnw.cmd` (Windows); en Linux/macOS ajuste el
-> script en [package.json](package.json) a `cd backend && ./mvnw spring-boot:run`.
-
-### Pruebas
-
-```bash
-cd backend
-mvnw.cmd test     # Windows
-./mvnw test       # Linux/macOS
-```
-
-> El linter **Checkstyle** corre automáticamente en la fase `validate` de
-> Maven (ver [backend/pom.xml](backend/pom.xml)): cualquier build o test falla
-> si el código viola [checkstyle.xml](backend/checkstyle.xml).
-
-Frontend (Vitest + React Testing Library), desde `frontend/`:
-
-```bash
-npm run test    # 13 tests: ProductCard, CartPage, CheckoutPage
-```
-
-### Verificación end-to-end (CP-1…CP-5)
-
-[`scripts/e2e-checkpoints.ps1`](scripts/e2e-checkpoints.ps1) recorre el guion
-completo de la sustentación contra una **base de datos limpia** (el backend
-debe estar corriendo). Ejecuta 57 aserciones sobre la API real:
-
-| Punto de control | Qué verifica |
-|------------------|--------------|
-| CP-1 | Registro (201/409), login, perfil propio, ruta admin denegada (403) |
-| CP-2 | Catálogo público (8 productos, búsqueda, detalle) + CRUD admin (crear, actualizar, stock, soft delete → 404 en público) |
-| CP-3 | Carrito: agregar, acumular, cambiar cantidad, subtotal, persistencia, `INSUFFICIENT_STOCK` (409) |
-| CP-4 | Checkout exitoso (stock descontado, carrito vacío), rechazo `...0002` (402, orden `PENDING`, stock intacto) y reintento exitoso |
-| CP-5 | Mis órdenes, admin `PAID → SHIPPED → DELIVERED`, transición inválida (409) y cancelación con restitución de stock |
-
-```powershell
-# Con el backend corriendo contra una BD limpia:
-powershell -ExecutionPolicy Bypass -File scripts\e2e-checkpoints.ps1
-```
-
-Última ejecución (2026-11-22, BD recreada desde cero): **57/57 en verde**.
-
----
-
-## Credenciales demo (seed)
-
-El seed [`V2__seed.sql`](backend/src/main/resources/db/migration/V2__seed.sql)
-inserta de forma determinista (hashes BCrypt precomputados):
-
-| Rol | Email | Contraseña |
-|-----|-------|-----------|
-| Administrador | `admin@demo.com` | `Admin123!` |
-| Usuario | `user@demo.com` | `User123!` |
-
-También se insertan 8 productos demo (precios en COP; el de stock bajo,
-`Cable USB-C 100W`, sirve para demostrar `409 INSUFFICIENT_STOCK` al agregarlo
-al carrito o al hacer checkout).
-
-Para el checkout simulado, cualquier tarjeta se acepta **salvo** las que tienen
-sus dígitos terminados en `0002` (configurable vía `checkout.card-declined-suffix`):
-sirven para demostrar `402 PAYMENT_DECLINED` (la orden queda `PENDING`).
-
----
-
-## Endpoints implementados
-
-| Método | Ruta | Autenticación | Descripción |
-|--------|------|---------------|-------------|
-| `POST` | `/api/auth/register` | No | Registrar usuario (siempre rol `USER`) |
-| `POST` | `/api/auth/login` | No | Iniciar sesión → devuelve token JWT + datos del usuario |
-| `GET` | `/api/users/me` | JWT | Datos del usuario autenticado |
-| `PUT` | `/api/users/me` | JWT | Actualizar nombre, email y/o contraseña |
-| `GET` | `/api/products` | No | Catálogo público paginado (búsqueda y orden) |
-| `GET` | `/api/products/{id}` | No | Detalle de un producto disponible |
-| `GET` | `/api/admin/products` | JWT + `ADMIN` | Listado completo (incluye desactivados) |
-| `POST` | `/api/admin/products` | JWT + `ADMIN` | Crear producto |
-| `PUT` | `/api/admin/products/{id}` | JWT + `ADMIN` | Actualizar producto |
-| `DELETE` | `/api/admin/products/{id}` | JWT + `ADMIN` | Desactivar producto (soft delete) |
-| `PATCH` | `/api/admin/products/{id}/stock` | JWT + `ADMIN` | Ajustar stock absoluto |
-| `GET` | `/api/cart` | JWT | Carrito del usuario (se crea si no existe) |
-| `POST` | `/api/cart/items` | JWT | Agregar producto (acumula la cantidad si ya está en el carrito) |
-| `PATCH` | `/api/cart/items/{itemId}` | JWT | Cambiar la cantidad absoluta de un ítem |
-| `DELETE` | `/api/cart/items/{itemId}` | JWT | Eliminar un ítem del carrito |
-| `POST` | `/api/checkout` | JWT | Crear orden con pago simulado; descuenta stock y vacía el carrito si el pago se confirma |
-| `GET` | `/api/orders/mine` | JWT | Órdenes del usuario autenticado, paginadas (recientes primero) |
-| `GET` | `/api/orders/mine/{id}` | JWT | Detalle de una orden propia (ítems + pago) |
-| `GET` | `/api/admin/orders` | JWT + `ADMIN` | Listado de órdenes, paginado, con filtro opcional por `status` |
-| `GET` | `/api/admin/orders/{id}` | JWT + `ADMIN` | Detalle de una orden (ítems + pago) |
-| `PATCH` | `/api/admin/orders/{id}/status` | JWT + `ADMIN` | Avanzar el estado según la máquina de estados; reponer stock al cancelar desde `PAID` |
-
-Detalle completo (bodies, códigos de error, ejemplos) en
-[docs/api.md](docs/api.md).
-
----
-
-## Rutas de la SPA (frontend)
-
-| Ruta | Acceso | Página |
-|------|--------|--------|
-| `/` | Público | [`CatalogPage.tsx`](frontend/src/pages/CatalogPage.tsx): catálogo público paginado (10 por página) con búsqueda con debounce; estados de carga, error y vacío |
-| `/product/:id` | Público | [`ProductDetailPage.tsx`](frontend/src/pages/ProductDetailPage.tsx): detalle con cantidad limitada al stock; «Agregar al carrito» (F-3.3) con feedback de éxito y errores del backend textualmente para usuarios autenticados |
-| `/cart` | JWT (tras [`ProtectedRoute.tsx`](frontend/src/components/ProtectedRoute.tsx)) | [`CartPage.tsx`](frontend/src/pages/CartPage.tsx): carrito con edición de cantidades (`QuantitySelector`), eliminación de ítems, subtotal provisto por el backend y CTA «Ir a checkout»; estados de carga, error con reintento y vacío |
-| `/checkout` | JWT (tras [`ProtectedRoute.tsx`](frontend/src/components/ProtectedRoute.tsx)) | [`CheckoutPage.tsx`](frontend/src/pages/CheckoutPage.tsx): dirección de envío y pago simulado (Visa/Mastercard/PSE) con validación en cliente; resumen del pedido (ítems, subtotal del backend, envío fijo y total); pantalla de éxito con número de orden o, si la pasarela rechaza (tarjetas terminadas en `0002`), pantalla de pago rechazado con reintento; estados de carga, error con reintento y carrito vacío |
-| `/login` | Público | [`LoginPage.tsx`](frontend/src/pages/LoginPage.tsx): validación en cliente, redirección por rol tras el login (`ADMIN` → `/admin/products`, `USER` → `/`) y cuentas demo del seed |
-| `/register` | Público | [`RegisterPage.tsx`](frontend/src/pages/RegisterPage.tsx): registro con confirmación de contraseña; tras el `201` redirige a `/login` |
-| `/profile` | JWT (tras [`ProtectedRoute.tsx`](frontend/src/components/ProtectedRoute.tsx)) | [`ProfilePage.tsx`](frontend/src/pages/ProfilePage.tsx): edición de nombre, email y contraseña; al cambiar el email se cierra la sesión para reautenticar |
-| `/orders` | JWT (tras [`ProtectedRoute.tsx`](frontend/src/components/ProtectedRoute.tsx)) | [`MyOrdersPage.tsx`](frontend/src/pages/MyOrdersPage.tsx): mis órdenes paginadas (10 por página, recientes primero) con número de orden, fecha, ítems, insignia de estado, total y enlace al detalle; estados de carga, error con reintento y vacío |
-| `/orders/:id` | JWT (tras [`ProtectedRoute.tsx`](frontend/src/components/ProtectedRoute.tsx)) | [`OrderDetailPage.tsx`](frontend/src/pages/OrderDetailPage.tsx): detalle de una orden propia — ítems con subtotales, totales (subtotal, envío, total), dirección de envío y pago (estado, método, transacción, motivo de rechazo); 404 → «Volver a mis órdenes», otros errores con reintento |
-| `/admin/products` | JWT + `ADMIN` (tras [`AdminRoute.tsx`](frontend/src/components/AdminRoute.tsx)) | [`AdminProductsPage.tsx`](frontend/src/pages/admin/AdminProductsPage.tsx): CRUD de productos, ajuste de stock en línea y desactivación |
-| `/admin/orders` | JWT + `ADMIN` (tras [`AdminRoute.tsx`](frontend/src/components/AdminRoute.tsx)) | [`AdminOrdersPage.tsx`](frontend/src/pages/admin/AdminOrdersPage.tsx): listado paginado con filtro por estado y acciones según la máquina de estados (enviar, entregar, cancelar con restitución de stock) |
-| `*` | — | 404 — página no encontrada |
-
----
-
-## Flujo completo paso a paso
-
-Guion de la sustentación con las pantallas reales de la app.
-Credenciales demo: `admin@demo.com` / `Admin123!` y `user@demo.com` / `User123!`.
-
-### 1 · Catálogo público (R5)
-
-Visite `http://localhost:5173` sin iniciar sesión: grid paginado con búsqueda
-y detalle de producto.
-
-| Catálogo | Detalle de producto |
-|----------|---------------------|
-| ![](docs/screenshots/01-catalogo.png) | ![](docs/screenshots/02-detalle-producto.png) |
-
-### 2 · Registro y login (R1)
-
-- Cree una cuenta en `/register` (o use las cuentas demo) e inicie sesión en `/login`.
-- El admin llega a `/admin/products`; el usuario común a `/`. Un usuario común
-  sobre una ruta admin recibe `403`.
-
-| Login | Perfil |
-|-------|--------|
-| ![](docs/screenshots/03-login.png) | ![](docs/screenshots/10-perfil.png) |
-
-### 3 · Carrito (R3)
-
-Como usuario: agregue productos desde el catálogo o el detalle (el botón está
-activo solo con sesión), cambie cantidades en `/cart` y persista el contenido
-al recargar. Intentar exceder el stock (`Cable USB-C 100W`, disponible 2)
-muestra `409 INSUFFICIENT_STOCK`.
-
-![](docs/screenshots/04-carrito.png)
-
-### 4 · Checkout: éxito, rechazo y reintento (R3/R4)
-
-En `/checkout`: dirección de envío, método y tarjeta.
-
-- **Éxito** (cualquier tarjeta, p. ej. `4242 4242 4242 4242`): la orden queda
-  `PAID`, el stock se descuenta y el carrito se vacía.
-- **Rechazo** (tarjeta terminada en `0002`, p. ej. `4242 4242 4242 0002`):
-  `402 PAYMENT_DECLINED`; la orden queda `PENDING`, el stock **no** se
-  descuenta y la pantalla ofrece reintentar con otra tarjeta.
-
-| Formulario | Éxito | Rechazado |
-|-----------|-------|-----------|
-| ![](docs/screenshots/05-checkout-form.png) | ![](docs/screenshots/06-checkout-exito.png) | ![](docs/screenshots/07-checkout-rechazado.png) |
-
-### 5 · Órdenes (R2)
-
-- `/orders`: historial propio con estado, totales y enlace al detalle.
-- El admin en `/admin/orders` avanza el ciclo de vida: `PAID → SHIPPED →
-  DELIVERED`; cancelar desde `PAID` **restituye el stock**. Transiciones
-  inválidas responden `409 ORDER_STATUS_INVALID`.
-- El admin en `/admin/products` gestiona el CRUD, el stock y la desactivación
-  (soft delete: desaparece del catálogo público).
-
-| Mis órdenes | Detalle de orden |
-|-------------|------------------|
-| ![](docs/screenshots/08-mis-ordenes.png) | ![](docs/screenshots/09-detalle-orden.png) |
-
-| Panel admin: productos | Panel admin: órdenes |
-|------------------------|----------------------|
-| ![](docs/screenshots/11-admin-productos.png) | ![](docs/screenshots/12-admin-ordenes.png) |
-
-### 6 · API documentada
-
-Swagger UI con los endpoints de todos los módulos, lista en
-<http://localhost:8080/swagger-ui.html> y guía narrativa en
-[docs/api.md](docs/api.md).
-
-![](docs/screenshots/13-swagger.png)
-
----
+- **Build:** ningún secreto entra por `COPY` ni `ARG`. Los secretos de
+  compilación (p. ej. credenciales de un registro externo) usan monturas de
+  **BuildKit** (`--secret id=...,src=...`): se montan en `/run/secrets` solo
+  durante el `RUN` que los declara y nunca persisten en capas ni en logs.
+- **Runtime:** `JWT_SECRET`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` y
+  `CORS_ALLOWED_ORIGINS` se inyectan **siempre por variables de entorno** de
+  la plataforma de destino (Kubernetes Secret → env, compose, ECS). El
+  backend falla al arrancar (fail-fast) si falta `JWT_SECRET` ≥ 32 bytes.
+- **GHCR:** autenticación con el token del runner (`GITHUB_TOKEN`), sin
+  tokens persistidos en disco ni en el entorno del job.
 
 ## Licencia
 
-Véase [LICENSE](LICENSE).
+AGPL-3.0. Véase [LICENSE](LICENSE).

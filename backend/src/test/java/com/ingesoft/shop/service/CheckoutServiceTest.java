@@ -44,6 +44,7 @@ import com.ingesoft.shop.repository.UserRepository;
 import com.ingesoft.shop.service.impl.CheckoutServiceImpl;
 import com.ingesoft.shop.service.IPaymentService;
 import com.ingesoft.shop.service.payment.PaymentResult;
+import com.ingesoft.shop.service.support.UserResolver;
 
 @ExtendWith(MockitoExtension.class)
 class CheckoutServiceTest {
@@ -85,8 +86,9 @@ class CheckoutServiceTest {
         cart = new Cart(user);
         product = new Product("Cable USB-C 100W", "Cable USB-C de carga rapida",
                 new BigDecimal("120.00"), 3, null);
-        service = new CheckoutServiceImpl(userRepository, productRepository, cartRepository,
-                cartItemRepository, orderRepository, paymentService, transactionTemplate);
+        UserResolver userResolver = new UserResolver(userRepository);
+        service = new CheckoutServiceImpl(productRepository, cartRepository, cartItemRepository,
+                orderRepository, paymentService, transactionTemplate, userResolver);
         ReflectionTestUtils.setField(service, "shippingFee", SHIPPING_FEE);
     }
 
@@ -103,11 +105,11 @@ class CheckoutServiceTest {
     }
 
     @Test
-    @DisplayName("R4: stock insuficiente lanza 409 INSUFFICIENT_STOCK y nada se persiste")
+    @DisplayName("stock insuficiente lanza 409 INSUFFICIENT_STOCK y nada se persiste")
     void checkout_stockInsuficiente_lanzaConflictoYNoPersiste() {
         CartItem item = addCartItem(5, new BigDecimal("120.00"));
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
-        when(cartRepository.findByUserId(any())).thenReturn(Optional.of(cart));
+        when(cartRepository.findByUserIdForUpdate(any())).thenReturn(Optional.of(cart));
         when(cartItemRepository.findByCartIdForUpdate(any())).thenReturn(List.of(item));
         when(productRepository.findByIdForUpdate(any())).thenReturn(product);
         stubTransactionCallback();
@@ -126,11 +128,11 @@ class CheckoutServiceTest {
     }
 
     @Test
-    @DisplayName("R4: pago rechazado (tarjeta ...0002) conserva la orden PENDING, stock y carrito")
+    @DisplayName("pago rechazado (tarjeta ...0002) conserva la orden PENDING, stock y carrito")
     void checkout_pagoRechazado_dejaOrdenPendingSinDescontarStock() {
         CartItem item = addCartItem(2, new BigDecimal("120.00"));
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
-        when(cartRepository.findByUserId(any())).thenReturn(Optional.of(cart));
+        when(cartRepository.findByUserIdForUpdate(any())).thenReturn(Optional.of(cart));
         when(cartItemRepository.findByCartIdForUpdate(any())).thenReturn(List.of(item));
         when(productRepository.findByIdForUpdate(any())).thenReturn(product);
         when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -152,6 +154,7 @@ class CheckoutServiceTest {
         assertThat(saved.getStatus()).isEqualTo(OrderStatus.PENDING);
         assertThat(saved.getOrderNumber()).startsWith("ORD-");
         assertThat(ex.getMessage()).contains(saved.getOrderNumber());
+        assertThat(ex.getDeclinedOrderNumber()).isEqualTo(saved.getOrderNumber());
         assertThat(saved.getTotal()).isEqualByComparingTo("5240.00");
         assertThat(product.getStock()).isEqualTo(3);
         assertThat(cart.getItems()).hasSize(1);
@@ -162,11 +165,11 @@ class CheckoutServiceTest {
     }
 
     @Test
-    @DisplayName("R4: pago exitoso descuenta el stock, pasa la orden a PAID y vacia el carrito")
+    @DisplayName("pago exitoso descuenta el stock, pasa la orden a PAID y vacia el carrito")
     void checkout_pagoExitoso_descuentaStockPagaOrdenYVaciaCarrito() {
         CartItem item = addCartItem(2, new BigDecimal("120.00"));
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
-        when(cartRepository.findByUserId(any())).thenReturn(Optional.of(cart));
+        when(cartRepository.findByUserIdForUpdate(any())).thenReturn(Optional.of(cart));
         when(cartItemRepository.findByCartIdForUpdate(any())).thenReturn(List.of(item));
         when(productRepository.findByIdForUpdate(any())).thenReturn(product);
         when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -198,10 +201,10 @@ class CheckoutServiceTest {
     }
 
     @Test
-    @DisplayName("R4: carrito vacio lanza 409 CART_EMPTY sin validar stock ni procesar pagos")
+    @DisplayName("carrito vacio lanza 409 CART_EMPTY sin validar stock ni procesar pagos")
     void checkout_carritoVacio_lanzaCartEmpty() {
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
-        when(cartRepository.findByUserId(any())).thenReturn(Optional.of(cart));
+        when(cartRepository.findByUserIdForUpdate(any())).thenReturn(Optional.of(cart));
         when(cartItemRepository.findByCartIdForUpdate(any())).thenReturn(List.of());
         stubTransactionCallback();
         CheckoutRequest request = new CheckoutRequest("Calle 1 # 2-3", PAYMENT_DATA);
@@ -213,6 +216,38 @@ class CheckoutServiceTest {
         assertThat(ex.getErrorCode().getStatus()).isEqualTo(HttpStatus.CONFLICT);
         verify(productRepository, never()).findByIdForUpdate(any());
         verify(orderRepository, never()).save(any(Order.class));
+        verify(paymentService, never()).process(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("producto que ya no existe en checkout lanza PRODUCT_NOT_FOUND")
+    void checkout_productoInexistente_lanzaProductNotFound() {
+        CartItem item = addCartItem(1, new BigDecimal("120.00"));
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        when(cartRepository.findByUserIdForUpdate(any())).thenReturn(Optional.of(cart));
+        when(cartItemRepository.findByCartIdForUpdate(any())).thenReturn(List.of(item));
+        when(productRepository.findByIdForUpdate(any())).thenReturn(null);
+        stubTransactionCallback();
+        CheckoutRequest request = new CheckoutRequest("Calle 1 # 2-3", PAYMENT_DATA);
+
+        BusinessException ex = catchThrowableOfType(() -> service.checkout(EMAIL, request),
+                BusinessException.class);
+
+        assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.PRODUCT_NOT_FOUND);
+        verify(orderRepository, never()).save(any(Order.class));
+        verify(paymentService, never()).process(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("si la transaccion no devuelve resultado se lanza IllegalStateException")
+    void checkout_resultadoNulo_lanzaIllegalState() {
+        when(transactionTemplate.execute(any(TransactionCallback.class))).thenReturn(null);
+        CheckoutRequest request = new CheckoutRequest("Calle 1 # 2-3", PAYMENT_DATA);
+
+        IllegalStateException ex = catchThrowableOfType(() -> service.checkout(EMAIL, request),
+                IllegalStateException.class);
+
+        assertThat(ex.getMessage()).contains("El checkout no devolvió ningún resultado");
         verify(paymentService, never()).process(any(), any(), any());
     }
 }

@@ -24,7 +24,7 @@ class AuthApiTest {
     private MockMvc mockMvc;
 
     @Test
-    @DisplayName("R1: POST /api/auth/register con email nuevo responde 201 y devuelve el perfil")
+    @DisplayName("POST /api/auth/register con email nuevo responde 201 y devuelve el perfil")
     void register_emailNuevo_creaLaCuentaCon201() throws Exception {
         String email = "nuevo-" + UUID.randomUUID() + "@demo.com";
 
@@ -42,7 +42,7 @@ class AuthApiTest {
     }
 
     @Test
-    @DisplayName("R1: POST /api/auth/register con email ya registrado responde 409 EMAIL_ALREADY_REGISTERED")
+    @DisplayName("POST /api/auth/register con email ya registrado responde 409 EMAIL_ALREADY_REGISTERED")
     void register_emailRepetido_respondeConflicto() throws Exception {
 
         mockMvc.perform(post("/api/auth/register")

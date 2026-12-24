@@ -1,0 +1,375 @@
+# =============================================================================
+# release.yml — Publicación de imagen Docker en GHCR gobernada por tags
+#                semánticos + CHANGELOG.
+# =============================================================================
+# DISPARADOR: exclusivamente push de tags que cumplan el esquema semántico.
+#
+# ESTRATEGIA DE ETIQUETAS (determinista y trazable):
+#   ghcr.io/<owner>/<repo>:<version>        versión limpia sin prefijo "v"
+#   ghcr.io/<owner>/<repo>:<major>          major flotante (se actualiza solo)
+#   ghcr.io/<owner>/<repo>:<major>.<minor>  major.minor flotante (se actualiza)
+#   ghcr.io/<owner>/<repo>:latest           SOLO si la release es estable
+#                                           (sin sufijo prerelease)
+#   ghcr.io/<owner>/<repo>:sha-<short>      inmutable, derivada del SHA corto
+#                                           del commit (auditoría y rollback)
+# =============================================================================
+name: Release (imagen Docker en GHCR)
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+*'
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  packages: write
+  contents: write
+  id-token: write
+  security-events: write
+
+jobs:
+  # ===========================================================================
+  # JOB 1 — Validación del tag.
+  # ===========================================================================
+  validate-tag:
+    name: Validar tag semántico y CHANGELOG
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.parse.outputs.version }}           # 1.2.3 (sin "v")
+      major: ${{ steps.parse.outputs.major }}               # 1
+      minor: ${{ steps.parse.outputs.minor }}               # 2
+      is_prerelease: ${{ steps.parse.outputs.is_prerelease }}  # true/false
+    steps:
+      - name: Checkout (historial completo para comparar versiones)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validar formato del tag (vX.Y.Z[-pre][+build])
+        id: parse
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+
+          # Expresión estricta: v MAJOR.MINOR.PATCH, con prerelease y/o build
+          # opcionales. Rechaza v1, v1.0, 1.0.0 (sin v), release-1.0, etc.
+          if [[ ! "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Tag '$TAG' no cumple el esquema de versionado semántico (se espera vX.Y.Z[-pre][+build])."
+            exit 1
+          fi
+
+          VERSION="${TAG#v}"                    # quita el prefijo "v"
+          CORE="${VERSION%%[-+]*}"              # descarta prerelease/build
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$CORE"
+
+          IS_PRERELEASE="false"
+          if [[ "$VERSION" == *-* ]]; then
+            IS_PRERELEASE="true"
+          fi
+
+          {
+            echo "tag=$TAG"
+            echo "version=$VERSION"
+            echo "major=$MAJOR"
+            echo "minor=$MINOR"
+            echo "is_prerelease=$IS_PRERELEASE"
+          } >> "$GITHUB_OUTPUT"
+          echo "Tag válido: $TAG (versión $VERSION, prerelease=$IS_PRERELEASE)"
+
+      - name: Validar que la versión existe en el CHANGELOG
+        id: changelog
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.parse.outputs.version }}"
+          CHANGELOG="CHANGELOG.md"
+
+          if [[ ! -f "$CHANGELOG" ]]; then
+            echo "::error::No existe $CHANGELOG en la raíz del repositorio."
+            exit 1
+          fi
+
+          SECTION_FILE="$RUNNER_TEMP/changelog_section.md"
+
+          # awk state-machine: activa la sección al encontrar el encabezado de
+          # la versión buscada; la desactiva al encontrar el siguiente "## ".
+          awk -v ver="$VERSION" '
+            BEGIN { in_section = 0; found = 0 }
+            /^##[ \t]/ {
+              header = $0
+              gsub(/[\[\]]/, "", header)          # quita corchetes
+              sub(/^##[ \t]+/, "", header)        # quita el "## "
+              # Campo de versión = primer token hasta separador de fecha o fin
+              split(header, parts, /[ \t]+[—–-][ \t]+|[ \t]+$/)
+              ver_field = parts[1]
+              sub(/^v/, "", ver_field)            # tolera prefijo "v"
+              if (ver_field == ver) { in_section = 1; found = 1 }
+              else { in_section = 0 }
+            }
+            in_section == 1 { print }
+            END { exit(found ? 0 : 1) }
+          ' "$CHANGELOG" > "$SECTION_FILE"
+
+          if [[ ! -s "$SECTION_FILE" ]]; then
+            echo "::error::La versión $VERSION no tiene sección en $CHANGELOG (se esperaba un encabezado tipo '## [$VERSION] — AAAA-MM-DD')."
+            exit 1
+          fi
+
+          echo "Sección del CHANGELOG extraída: $(wc -l < "$SECTION_FILE") líneas."
+          echo "section_file=$SECTION_FILE" >> "$GITHUB_OUTPUT"
+
+      - name: Validar orden de versiones (la más alta del CHANGELOG)
+        shell: bash
+        run: |
+          set -euo pipefail
+          CURRENT="${{ steps.parse.outputs.version }}"
+
+          # Extrae todas las versiones del CHANGELOG (solo encabezados "## ")
+          # y se queda con la más alta usando sort -V (orden de versión).
+          HIGHEST=$(awk '
+            /^##[ \t]/ {
+              header = $0
+              gsub(/[\[\]]/, "", header)
+              sub(/^##[ \t]+/, "", header)
+              split(header, parts, /[ \t]+[—–-][ \t]+|[ \t]+$/)
+              v = parts[1]
+              sub(/^v/, "", v)
+              sub(/[-+].*$/, "", v)               # descarta prerelease/build
+              if (v ~ /^[0-9]+\.[0-9]+\.[0-9]+$/) print v
+            }
+          ' CHANGELOG.md | sort -V | tail -n 1)
+
+          if [[ -n "$HIGHEST" && "$HIGHEST" != "$CURRENT" ]]; then
+            echo "::error::La versión $CURRENT no es la más alta del CHANGELOG (existe $HIGHEST). Corrige el orden de publicación."
+            exit 1
+          fi
+          echo "Orden correcto: $CURRENT es la más alta registrada ($HIGHEST)."
+
+  # ===========================================================================
+  # JOB 2 — Build multiarquitectura + publicación en GHCR con etiquetas.
+  # ===========================================================================
+  build-and-publish:
+    name: Construir, escanear y publicar imagen
+    needs: validate-tag
+    runs-on: ubuntu-latest
+    outputs:
+      image_digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar QEMU (emulación para builds multiplataforma)
+        uses: docker/setup-qemu-action@v3
+
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Iniciar sesión en GHCR (token del runner)
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Normalizar nombre de la imagen (minúsculas)
+        id: image
+        shell: bash
+        run: |
+          set -euo pipefail
+          OWNER_LC="$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')"
+          REPO_LC="$(echo "${GITHUB_REPOSITORY#*/}" | tr '[:upper:]' '[:lower:]')"
+          echo "ref=ghcr.io/${OWNER_LC}/${REPO_LC}" >> "$GITHUB_OUTPUT"
+          echo "Imagen: ghcr.io/${OWNER_LC}/${REPO_LC}"
+
+      - name: Calcular etiquetas de la imagen
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${{ needs.validate-tag.outputs.version }}"
+          MAJOR="${{ needs.validate-tag.outputs.major }}"
+          MINOR="${{ needs.validate-tag.outputs.minor }}"
+          IS_PRERELEASE="${{ needs.validate-tag.outputs.is_prerelease }}"
+          SHORT_SHA="${GITHUB_SHA::7}"
+          BASE="${{ steps.image.outputs.ref }}"
+
+          TAGS="${BASE}:${VERSION}"               # versión limpia (sin v)
+          TAGS="${TAGS},${BASE}:${MAJOR}"         # major flotante
+          TAGS="${TAGS},${BASE}:${MAJOR}.${MINOR}"  # major.minor flotante
+
+          # latest SOLO en releases estables (sin prerelease).
+          if [[ "$IS_PRERELEASE" == "false" ]]; then
+            TAGS="${TAGS},${BASE}:latest"
+          fi
+
+          # Etiqueta inmutable por SHA (auditoría y rollback).
+          TAGS="${TAGS},${BASE}:sha-${SHORT_SHA}"
+
+          echo "tags=$TAGS" >> "$GITHUB_OUTPUT"
+          echo "Etiquetas: $TAGS"
+
+      - name: Construir y publicar imagen (multiarquitectura)
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          file: backend/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: |
+            org.opencontainers.image.title=${{ github.event.repository.name }}
+            org.opencontainers.image.description=${{ github.event.repository.description }}
+            org.opencontainers.image.version=${{ needs.validate-tag.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=${{ github.event.head_commit.timestamp }}
+            org.opencontainers.image.licenses=AGPL-3.0-or-later
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ github.ref_name }}
+          provenance: true
+          sbom: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Escanear imagen con Trivy (umbral CRITICAL/HIGH = 0)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ steps.image.outputs.ref }}:${{ needs.validate-tag.outputs.version }}
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '1'
+          ignore-unfixed: true
+
+      - name: Subir reporte Trivy a la pestaña Security
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: 'trivy-results.sarif'
+          category: 'trivy-image-scan'
+
+      - name: Verificar que la imagen no contiene secretos
+        shell: bash
+        run: |
+          set -euo pipefail
+          IMAGE="${{ steps.image.outputs.ref }}:${{ needs.validate-tag.outputs.version }}"
+          FAIL=0
+
+          echo "== 1) Historial de capas (docker history) =="
+          if docker history --no-trunc --format '{{.CreatedBy}}' "$IMAGE" \
+            | grep -iE '(JWT_SECRET|DB_PASSWORD|API[_-]?KEY|SECRET[_-]?KEY|ACCESS[_-]?TOKEN|PRIVATE[_-]?KEY|-----BEGIN)'; then
+            echo "::error::El historial de capas contiene referencias a secretos."
+            FAIL=1
+          fi
+
+          echo "== 2) Patrones de credenciales en el filesystem =="
+          # Contenedor efímero (docker create + docker cp): NO se ejecuta la app,
+          # solo se lee el filesystem. Se extrae con docker cp (no requiere shell
+          # dentro del contenedor: la imagen distroless no tiene /bin/sh) y se
+          # escanea archivo por archivo. Evita los falsos abortes de "docker
+          # export | tar -xO | grep" bajo pipefail (tar puede fallar con entradas
+          # especiales y los binarios de la imagen contienen strings embebidos).
+          CID=$(docker create "$IMAGE")
+          SCAN_DIR="$(mktemp -d)"
+          docker cp "$CID:/" "$SCAN_DIR/" >/dev/null
+          docker rm "$CID" >/dev/null
+          SCAN_HITS=0
+          # Se excluyen binarios y librerias del sistema operativo (usr/lib,
+          # usr/share, usr/bin, lib, bin, sbin, *.so*, *.a, *.o): no son parte
+          # del proyecto y sus strings embebidos generan falsos positivos (p.
+          # ej. libgio-2.0.so de GLib). El escaneo se enfoca en /app y configs.
+          while IFS= read -r -d '' FILE; do
+            if grep -aE '(ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]+|-----BEGIN [A-Z ]*PRIVATE KEY-----|eyJhbGciOiJIUzI1NiJ9)' "$FILE" >/dev/null 2>&1; then
+              echo "::error::Posible patron de credencial en: ${FILE#$SCAN_DIR/}"
+              SCAN_HITS=$((SCAN_HITS + 1))
+            fi
+          done < <(find "$SCAN_DIR" \
+              -type f \
+              ! -path '*/usr/lib/*' \
+              ! -path '*/usr/share/*' \
+              ! -path '*/usr/bin/*' \
+              ! -path '*/lib/*' \
+              ! -path '*/bin/*' \
+              ! -path '*/sbin/*' \
+              ! -name '*.so*' \
+              ! -name '*.a' \
+              ! -name '*.o' \
+              -print0)
+          if [[ "$SCAN_HITS" -ne 0 ]]; then
+            echo "::error::Se detectaron patrones de credenciales en el filesystem de la imagen."
+            FAIL=1
+          fi
+          rm -rf "$SCAN_DIR"
+
+          echo "== 3) Variables de entorno sensibles en la imagen =="
+          if docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$IMAGE" \
+            | grep -iE '^(JWT_SECRET|DB_PASSWORD|API[_-]?KEY|SECRET|TOKEN|PASSWORD)'; then
+            echo "::error::La imagen define variables de entorno sensibles."
+            FAIL=1
+          fi
+
+          if [[ "$FAIL" -ne 0 ]]; then
+            echo "::error::La verificación de secretos FALLÓ. Revisa las capas y el contenido de la imagen."
+            exit 1
+          fi
+          echo "Verificación de secretos OK: la imagen no contiene secretos."
+
+  # ===========================================================================
+  # JOB 3 — Release de GitHub con las notas extraídas del CHANGELOG.
+  # ===========================================================================
+  create-release:
+    name: Crear release de GitHub con notas del CHANGELOG
+    needs: [validate-tag, build-and-publish]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extraer sección del CHANGELOG (notas de la release)
+        id: notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${{ needs.validate-tag.outputs.version }}"
+          CHANGELOG="CHANGELOG.md"
+
+          # Misma heurística de extracción que validate-tag (ver ahí el
+          # detalle de robustez frente a variantes de formato).
+          awk -v ver="$VERSION" '
+            BEGIN { in_section = 0; found = 0 }
+            /^##[ \t]/ {
+              header = $0
+              gsub(/[\[\]]/, "", header)
+              sub(/^##[ \t]+/, "", header)
+              split(header, parts, /[ \t]+[—–-][ \t]+|[ \t]+$/)
+              ver_field = parts[1]
+              sub(/^v/, "", ver_field)
+              if (ver_field == ver) { in_section = 1; found = 1 }
+              else { in_section = 0 }
+            }
+            in_section == 1 { print }
+            END { exit(found ? 0 : 1) }
+          ' "$CHANGELOG" > "$RUNNER_TEMP/release_notes.md"
+
+          if [[ ! -s "$RUNNER_TEMP/release_notes.md" ]]; then
+            echo "::error::No se pudo extraer la sección del CHANGELOG para $VERSION."
+            exit 1
+          fi
+          echo "notes_file=$RUNNER_TEMP/release_notes.md" >> "$GITHUB_OUTPUT"
+
+      - name: Crear release en GitHub (notas del CHANGELOG adjuntas)
+
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          body_path: ${{ steps.notes.outputs.notes_file }}
+          draft: false
+          prerelease: ${{ needs.validate-tag.outputs.is_prerelease == 'true' }}
+          generate_release_notes: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

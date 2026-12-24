@@ -1,5 +1,6 @@
 package com.ingesoft.shop.service.impl;
 
+import java.util.Comparator;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -12,27 +13,33 @@ import com.ingesoft.shop.dto.request.UpdateOrderStatusRequest;
 import com.ingesoft.shop.dto.response.OrderDetailResponse;
 import com.ingesoft.shop.dto.response.OrderResponse;
 import com.ingesoft.shop.entity.Order;
+import com.ingesoft.shop.entity.OrderItem;
 import com.ingesoft.shop.entity.Payment;
+import com.ingesoft.shop.entity.Product;
 import com.ingesoft.shop.enums.OrderStatus;
 import com.ingesoft.shop.exception.BusinessException;
 import com.ingesoft.shop.exception.ErrorCode;
 import com.ingesoft.shop.repository.OrderRepository;
 import com.ingesoft.shop.repository.PaymentRepository;
+import com.ingesoft.shop.repository.ProductRepository;
 import com.ingesoft.shop.service.IOrderAdminService;
 
 /**
- * Implementación de {@link IOrderAdminService}: listado con filtro por
- * estado y transiciones de estado de las órdenes
+ * Servicio de administración de órdenes: aplica la máquina de estados de la orden y
+ * repone el stock cuando una orden pagada se cancela.
  */
 @Service
 public class OrderAdminServiceImpl implements IOrderAdminService {
 
     private final OrderRepository orderRepository;
     private final PaymentRepository paymentRepository;
+    private final ProductRepository productRepository;
 
-    public OrderAdminServiceImpl(OrderRepository orderRepository, PaymentRepository paymentRepository) {
+    public OrderAdminServiceImpl(OrderRepository orderRepository, PaymentRepository paymentRepository,
+            ProductRepository productRepository) {
         this.orderRepository = orderRepository;
         this.paymentRepository = paymentRepository;
+        this.productRepository = productRepository;
     }
 
     @Override
@@ -48,7 +55,7 @@ public class OrderAdminServiceImpl implements IOrderAdminService {
     @Override
     @Transactional(readOnly = true)
     public OrderDetailResponse detail(UUID id) {
-        Order order = findOrder(id);
+        Order order = findOrderWithItems(id);
         Payment payment = paymentRepository.findByOrderId(id).orElse(null);
         return OrderDetailResponse.from(order, payment);
     }
@@ -56,7 +63,7 @@ public class OrderAdminServiceImpl implements IOrderAdminService {
     @Override
     @Transactional
     public OrderDetailResponse updateStatus(UUID id, UpdateOrderStatusRequest request) {
-        Order order = findOrder(id);
+        Order order = findOrderWithItems(id);
         OrderStatus current = order.getStatus();
         OrderStatus newStatus = request.status();
         validateTransition(current, newStatus);
@@ -82,12 +89,22 @@ public class OrderAdminServiceImpl implements IOrderAdminService {
     }
 
     private void restoreStock(Order order) {
-        order.getItems().forEach(item -> item.getProduct()
-                .setStock(item.getProduct().getStock() + item.getQuantity()));
+        order.getItems().stream()
+                .sorted(Comparator.comparing(item -> item.getProduct().getId()))
+                .forEach(item -> restoreItemStock(item));
     }
 
-    private Order findOrder(UUID id) {
-        return orderRepository.findById(id)
+    private void restoreItemStock(OrderItem item) {
+        Product product = productRepository.findByIdForUpdate(item.getProduct().getId());
+        if (product == null) {
+            throw new BusinessException(ErrorCode.PRODUCT_NOT_FOUND,
+                    "El producto " + item.getProduct().getId() + " ya no existe");
+        }
+        product.setStock(product.getStock() + item.getQuantity());
+    }
+
+    private Order findOrderWithItems(UUID id) {
+        return orderRepository.findWithItemsById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND,
                         "La orden " + id + " no existe"));
     }

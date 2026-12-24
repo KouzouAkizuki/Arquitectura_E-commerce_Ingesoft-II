@@ -3,6 +3,8 @@ import { Navigate, useLocation } from 'react-router-dom';
 
 import { useAuth } from '../hooks/useAuth';
 
+import styles from '../styles/Page.module.css';
+
 interface ProtectedRouteProps {
   /** Ruta protegida a renderizar si existe sesión válida. */
   children: ReactNode;
@@ -10,7 +12,7 @@ interface ProtectedRouteProps {
 
 /** Estado de carga mientras se valida el token persistido (`GET /users/me`). */
 const SessionLoading: FC = () => (
-  <main className="page" aria-busy="true">
+  <main className={styles.page} aria-busy="true">
     <p>Cargando sesión…</p>
   </main>
 );

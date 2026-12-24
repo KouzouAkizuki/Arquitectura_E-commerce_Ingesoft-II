@@ -7,6 +7,12 @@
 .env.*.local
 
 # =========================================================
+# Logs de depuración
+# =========================================================
+*.log
+backend-run.log
+
+# =========================================================
 # Maven / Java
 # =========================================================
 # Archivos compilados
@@ -40,6 +46,14 @@ dist/
 build/
 coverage/
 npm-debug.log*
+
+# =========================================================
+# Playwright
+# =========================================================
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*

@@ -9,5 +9,7 @@ import com.ingesoft.shop.dto.request.PaymentData;
  */
 public interface IPaymentProvider {
 
+    String name();
+
     PaymentResult pay(BigDecimal amount, PaymentData paymentData);
 }

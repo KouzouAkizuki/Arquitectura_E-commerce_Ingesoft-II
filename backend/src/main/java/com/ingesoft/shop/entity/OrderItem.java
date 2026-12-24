@@ -14,7 +14,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 /**
- * Item de la orden: ficha inmutable del articulo comprado
+ * Ítem de la orden: ficha inmutable del artículo comprado.
  */
 @Entity
 @Table(name = "order_items")

@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import com.ingesoft.shop.entity.OrderItem;
 
 /**
- * Repositorio de items de orden (historico inmutable de la compra, R3).
+ * Repositorio de ítems de orden (histórico inmutable de la compra).
  */
 public interface OrderItemRepository extends JpaRepository<OrderItem, UUID> {
 

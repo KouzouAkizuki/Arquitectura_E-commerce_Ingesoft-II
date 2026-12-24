@@ -1,7 +1,7 @@
 import { client } from './client';
 
 import type { PageParams } from '../types/api';
-import type { OrderDetailResponse, OrderPage } from '../types/order';
+import type { OrderDetailResponse, OrderPage, OrderResponse } from '../types/order';
 
 /**
  * Órdenes del usuario autenticado, paginadas.
@@ -18,5 +18,10 @@ export async function myOrders(params: PageParams = {}): Promise<OrderPage> {
  */
 export async function myOrderDetail(id: string): Promise<OrderDetailResponse> {
   const { data } = await client.get<OrderDetailResponse>(`/orders/mine/${id}`);
+  return data;
+}
+
+export async function myOrderDetailByNumber(orderNumber: string): Promise<OrderResponse> {
+  const { data } = await client.get<OrderResponse>(`/orders/number/${orderNumber}`);
   return data;
 }

@@ -8,8 +8,9 @@
   },
   "scripts": {
     "dev": "concurrently -n backend,frontend -c blue,green \"npm:backend\" \"npm:frontend\"",
-    "backend": "cd backend && mvnw.cmd spring-boot:run",
-    "frontend": "cd frontend && npm run dev"
+    "backend": "node scripts/run-backend.mjs",
+    "backend:h2": "node scripts/run-backend.mjs -Dspring-boot.run.profiles=h2",
+    "frontend": "npm --prefix frontend run dev"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

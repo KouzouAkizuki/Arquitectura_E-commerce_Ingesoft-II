@@ -2,10 +2,48 @@ const fs = require('node:fs');
 const path = require('node:path');
 const puppeteer = require('puppeteer-core');
 
-const API = 'http://localhost:8080/api';
-const WEB = 'http://localhost:4173';
-const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
+const API = process.env.E2E_API_URL ?? 'http://localhost:8080/api';
+const WEB = process.env.E2E_WEB_URL ?? 'http://localhost:4173';
+const SWAGGER = process.env.E2E_SWAGGER_URL ?? 'http://localhost:8080/swagger-ui/index.html';
 const OUT = path.join(__dirname, '..', 'docs', 'screenshots');
+
+/**
+ * Rutas candidatas del navegador por plataforma.
+ */
+const BROWSER_CANDIDATES =
+  process.platform === 'win32'
+    ? [
+        'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+        'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+        'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+        'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+      ]
+    : process.platform === 'darwin'
+    ? [
+        '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+        '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+        '/Applications/Chromium.app/Contents/MacOS/Chromium',
+      ]
+    : [
+        '/usr/bin/google-chrome',
+        '/usr/bin/google-chrome-stable',
+        '/usr/bin/chromium',
+        '/usr/bin/chromium-browser',
+        '/snap/bin/chromium',
+      ];
+
+function resolveBrowser() {
+  if (process.env.BROWSER_PATH) return process.env.BROWSER_PATH;
+  const found = BROWSER_CANDIDATES.find((candidate) => fs.existsSync(candidate));
+  if (!found) {
+    throw new Error(
+      'Navegador no encontrado. Instale Chrome/Chromium/Edge o indique la ruta con ' +
+        `BROWSER_PATH. Candidatas buscadas para ${process.platform}:\n  ` +
+        BROWSER_CANDIDATES.join('\n  '),
+    );
+  }
+  return found;
+}
 
 const P_LAPTOP = '00000000-0000-0000-0000-000000000101';
 const P_MOUSE = '00000000-0000-0000-0000-000000000103';
@@ -73,10 +111,12 @@ async function goto(page, url) {
   const admin = await login('admin@demo.com', 'Admin123!');
   console.log('Sesiones: user + admin');
 
+  const executablePath = resolveBrowser();
+  console.log('Navegador:', executablePath);
   const browser = await puppeteer.launch({
-    executablePath: EDGE,
+    executablePath,
     headless: 'new',
-    args: ['--no-first-run', '--no-default-browser-check', '--disable-features=msEdgeWelcomeExperience'],
+    args: ['--no-first-run', '--no-default-browser-check'],
     defaultViewport: { width: 1440, height: 900 },
   });
   const page = await browser.newPage();
@@ -152,7 +192,7 @@ async function goto(page, url) {
 
     // --- Swagger ---------------------------------------------------------------
     console.log('Capturas de API docs');
-    await goto(page, 'http://localhost:8080/swagger-ui/index.html');
+    await goto(page, SWAGGER);
     await sleep(800);
     await shot(page, '13-swagger.png');
   } finally {

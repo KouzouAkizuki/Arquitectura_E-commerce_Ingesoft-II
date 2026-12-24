@@ -8,6 +8,7 @@ export interface ApiError {
   message: string;
   /** Instante ISO-8601 en que se generó el error. */
   timestamp: string;
+  declinedOrderNumber?: string;
 }
 
 /** Códigos de negocio del backend (exception/ErrorCode.java). */
@@ -25,6 +26,7 @@ export type ErrorCode =
   | 'VALIDATION_ERROR'
   | 'NOT_FOUND'
   | 'METHOD_NOT_ALLOWED'
+  | 'USER_NOT_FOUND'
   | 'INTERNAL_ERROR';
 
 /** `Sort` de Spring Data (serializado dentro de `Page`). */

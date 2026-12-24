@@ -43,7 +43,7 @@ class CheckoutApiTest {
     private ObjectMapper objectMapper;
 
     @Test
-    @DisplayName("R4: POST /api/checkout con stock insuficiente responde 409 INSUFFICIENT_STOCK")
+    @DisplayName("POST /api/checkout con stock insuficiente responde 409 INSUFFICIENT_STOCK")
     void checkout_stockInsuficiente_responde409() throws Exception {
         String token = registerAndLogin("Comprador Stock", nuevoEmail());
         addToCart(token, CABLE_USB_C, 2);
@@ -69,23 +69,31 @@ class CheckoutApiTest {
     }
 
     @Test
-    @DisplayName("R4: POST /api/checkout con tarjeta ...0002 responde 402 y conserva la orden PENDING")
+    @DisplayName("POST /api/checkout con tarjeta ...0002 responde 402 y conserva la orden PENDING")
     void checkout_pagoRechazado_responde402YOrdenPendiente() throws Exception {
         String token = registerAndLogin("Comprador Rechazo", nuevoEmail());
         addToCart(token, TECLADO, 1);
 
-        ResultActions result = checkout(token, CARD_DECLINED);
-        result.andExpect(status().isPaymentRequired())
+        ResultActions result = checkout(token, CARD_DECLINED)
+            .andExpect(status().isPaymentRequired())
             .andExpect(jsonPath("$.status").value(402))
             .andExpect(jsonPath("$.code").value("PAYMENT_DECLINED"))
             .andExpect(jsonPath("$.message",
-                    matchesPattern("El pago fue rechazado. La orden ORD-[A-F0-9]{8} quedó PENDING.*")));
+                    matchesPattern("El pago fue rechazado. La orden ORD-[0-9A-F]{8} quedó PENDING.*")));
 
         JsonNode orders = myOrders(token);
         assertThat(orders.get("totalElements").asInt()).isEqualTo(1);
         JsonNode order = orders.get("content").get(0);
         assertThat(order.get("status").asText()).isEqualTo("PENDING");
         assertThat(order.get("orderNumber").asText()).startsWith("ORD-");
+
+        JsonNode error = objectMapper.readTree(
+                result.andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
+        assertThat(error.get("declinedOrderNumber").asText()).isEqualTo(order.get("orderNumber").asText());
+
+        JsonNode byNumber = orderDetailByNumber(token, order.get("orderNumber").asText());
+        assertThat(byNumber.get("id").asText()).isEqualTo(order.get("id").asText());
+        assertThat(byNumber.get("status").asText()).isEqualTo("PENDING");
 
         JsonNode detail = myOrderDetail(token, order.get("id").asText());
         assertThat(detail.get("payment").get("status").asText()).isEqualTo("FAILED");
@@ -96,7 +104,44 @@ class CheckoutApiTest {
     }
 
     @Test
-    @DisplayName("R3: POST /api/checkout exitoso responde 201 con orden PAID, stock descontado y carrito vacio")
+    @DisplayName("GET /api/orders/number/{n} de una orden ajena responde 404 (no revela existencias)")
+    void orderDetailByNumber_ordenAjena_responde404() throws Exception {
+        String token = registerAndLogin("Comprador Numero", nuevoEmail());
+        addToCart(token, TECLADO, 1);
+
+        checkout(token, CARD_DECLINED)
+            .andExpect(status().isPaymentRequired());
+
+        JsonNode orders = myOrders(token);
+        String orderNumber = orders.get("content").get(0).get("orderNumber").asText();
+
+        String otroToken = registerAndLogin("Otro Comprador", nuevoEmail());
+        mockMvc.perform(get("/api/orders/number/" + orderNumber)
+                .header("Authorization", "Bearer " + otroToken))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.code").value("ORDER_NOT_FOUND"));
+    }
+
+    @Test
+    @DisplayName("POST /api/checkout con tarjeta malformada responde 400 y no crea orden")
+    void checkout_tarjetaMalformada_responde400() throws Exception {
+        String token = registerAndLogin("Comprador Tarjeta Invalida", nuevoEmail());
+        addToCart(token, TECLADO, 1);
+
+        checkout(token, "1234abc5678")
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.status").value(400))
+            .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+            .andExpect(jsonPath("$.message").isNotEmpty());
+
+        // El payload invalido se rechaza antes de tocar el carrito ni el pago.
+        assertThat(myOrders(token).get("totalElements").asInt()).isEqualTo(0);
+        JsonNode cart = getCart(token);
+        assertThat(cart.get("items")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("POST /api/checkout exitoso responde 201 con orden PAID, stock descontado y carrito vacio")
     void checkout_pagoExitoso_responde201OrdenPaid() throws Exception {
         String token = registerAndLogin("Comprador Exito", nuevoEmail());
         addToCart(token, LAPTOP, 2);
@@ -172,6 +217,14 @@ class CheckoutApiTest {
 
     private JsonNode myOrderDetail(String token, String orderId) throws Exception {
         String body = mockMvc.perform(get("/api/orders/mine/" + orderId)
+                .header("Authorization", "Bearer " + token))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        return objectMapper.readTree(body);
+    }
+
+    private JsonNode orderDetailByNumber(String token, String orderNumber) throws Exception {
+        String body = mockMvc.perform(get("/api/orders/number/" + orderNumber)
                 .header("Authorization", "Bearer " + token))
             .andExpect(status().isOk())
             .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);

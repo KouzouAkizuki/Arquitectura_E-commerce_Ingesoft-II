@@ -1,8 +1,8 @@
-import { useEffect, useState, type FC } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import type { FC } from 'react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 
-import { getCart } from '../api/cart';
 import { useAuth } from '../hooks/useAuth';
+import { useCart } from '../hooks/useCart';
 
 import styles from '../styles/Navbar.module.css';
 
@@ -13,37 +13,14 @@ function navLinkClass({ isActive }: { isActive: boolean }): string {
 
 export const Navbar: FC = () => {
   const { user, loading, logout } = useAuth();
-  const location = useLocation();
+  const { itemCount } = useCart();
   const navigate = useNavigate();
-  const [cartCount, setCartCount] = useState<number | null>(null);
 
   // `loading` → no pintar ninguna
   // rama de sesión: evita el "destello" de enlaces equivocados al recargar.
   const authenticated = !loading && user !== null;
   const anonymous = !loading && user === null;
 
-  useEffect(() => {
-    if (!authenticated) {
-      setCartCount(null);
-      return;
-    }
-    let cancelled = false;
-    getCart()
-      .then((cart) => {
-        if (!cancelled) {
-          setCartCount(cart.items.reduce((sum, item) => sum + item.quantity, 0));
-        }
-      })
-      .catch(() => {
-        // Backend caído o sesión inválida: la insignia se oculta, sin bloquear la UI.
-        if (!cancelled) {
-          setCartCount(null);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [authenticated, location.pathname]);
 
   /** Cierra la sesión y vuelve al catálogo (pública). */
   const handleLogout = (): void => {
@@ -66,9 +43,9 @@ export const Navbar: FC = () => {
             <>
               <NavLink to="/cart" className={navLinkClass}>
                 Carrito
-                {cartCount !== null && cartCount > 0 && (
+                {itemCount > 0 && (
                   <span className={styles.badge} aria-hidden="true">
-                    {cartCount}
+                    {itemCount}
                   </span>
                 )}
               </NavLink>

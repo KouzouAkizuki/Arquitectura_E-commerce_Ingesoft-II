@@ -3,7 +3,13 @@ package com.ingesoft.shop.repository;
 import java.util.Optional;
 import java.util.UUID;
 
+import jakarta.persistence.LockModeType;
+
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.ingesoft.shop.entity.Cart;
 
@@ -12,7 +18,10 @@ import com.ingesoft.shop.entity.Cart;
  */
 public interface CartRepository extends JpaRepository<Cart, UUID> {
 
+    @EntityGraph(attributePaths = { "items", "items.product" })
     Optional<Cart> findByUserId(UUID userId);
 
-    boolean existsByUserId(UUID userId);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT c FROM Cart c WHERE c.user.id = :userId")
+    Optional<Cart> findByUserIdForUpdate(@Param("userId") UUID userId);
 }
