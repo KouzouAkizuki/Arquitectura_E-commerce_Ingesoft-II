@@ -18,12 +18,15 @@ WORKDIR /build
 
 COPY pom.xml ./
 COPY checkstyle.xml ./
+COPY mvnw ./
+COPY .mvn ./.mvn
+
 RUN --mount=type=cache,target=/root/.m2 \
-    mvn -B -ntp dependency:go-offline
+    ./mvnw -B -ntp dependency:go-offline
 
 COPY src ./src
 RUN --mount=type=cache,target=/root/.m2 \
-    mvn -B -ntp clean package -DskipTests
+    ./mvnw -B -ntp clean package -DskipTests
 
 # ===========================================================================
 # STAGE 2 — final.

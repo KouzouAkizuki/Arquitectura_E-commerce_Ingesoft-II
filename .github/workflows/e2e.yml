@@ -50,6 +50,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Build backend JAR (for E2E)
+        run: ./mvnw -B -ntp -DskipTests package
+        working-directory: backend
+
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 

@@ -3,8 +3,10 @@
  * Arranca el backend (perfil `h2`, datos deterministas del seed) desde el
  * workspace de Playwright. Existencia única y cross-platform:
  *
- *  - Windows: `cmd /c backend\mvnw.cmd spring-boot:run ...`
- *  - Linux/macOS: `./backend/mvnw spring-boot:run ...`
+ *  1. Si existe backend/target/*.jar (CI: compilado en el workflow), se
+ *     ejecuta con `java -jar` — arranque en segundos.
+ *  2. Si no, fallback a Maven wrapper (`mvnw spring-boot:run`) para
+ *     desarrollo local (descarga dependencias la primera vez).
  */
 const { spawn, execSync } = require('node:child_process');
 const path = require('node:path');
@@ -37,32 +39,48 @@ const springApplicationJson = JSON.stringify({
   app: { cors: { 'allowed-origins': corsOrigins } },
 });
 
-const mavenArgs = isWindows
-  ? [
-      '/c',
-      path.join(backendDir, 'mvnw.cmd'),
-      '-B',
-      '-ntp',
-      'spring-boot:run',
-      '-Dspring-boot.run.profiles=h2',
-    ]
-  : [
-      path.join(backendDir, 'mvnw'),
-      '-B',
-      '-ntp',
-      'spring-boot:run',
-      '-Dspring-boot.run.profiles=h2',
-    ];
+const env = {
+  ...process.env,
+  SPRING_PROFILES_ACTIVE: 'h2',
+  SPRING_APPLICATION_JSON: springApplicationJson,
+};
 
-const child = spawn(isWindows ? 'cmd.exe' : path.join(backendDir, 'mvnw'), mavenArgs, {
-  cwd: backendDir,
-  stdio: 'inherit',
-  env: {
-    ...process.env,
-    SPRING_PROFILES_ACTIVE: 'h2',
-    SPRING_APPLICATION_JSON: springApplicationJson,
-  },
-});
+// 1) Preferir el JAR pre-compilado si existe (CI compila en el workflow).
+const targetDir = path.join(backendDir, 'target');
+const jarName = process.env.E2E_BACKEND_JAR; // permite override explícito
+let jarPath = null;
+if (jarName) {
+  const candidate = path.join(targetDir, jarName);
+  if (fs.existsSync(candidate)) jarPath = candidate;
+} else if (fs.existsSync(targetDir)) {
+  const jar = fs
+    .readdirSync(targetDir)
+    .find((f) => f.endsWith('.jar') && !f.endsWith('-sources.jar') && !f.endsWith('.original'));
+  if (jar) jarPath = path.join(targetDir, jar);
+}
+
+const child = jarPath
+  ? spawn('java', ['-jar', jarPath], { cwd: backendDir, stdio: 'inherit', env })
+  : spawn(
+      isWindows ? 'cmd.exe' : path.join(backendDir, 'mvnw'),
+      isWindows
+        ? [
+            '/c',
+            path.join(backendDir, 'mvnw.cmd'),
+            '-B',
+            '-ntp',
+            'spring-boot:run',
+            '-Dspring-boot.run.profiles=h2',
+          ]
+        : [
+            path.join(backendDir, 'mvnw'),
+            '-B',
+            '-ntp',
+            'spring-boot:run',
+            '-Dspring-boot.run.profiles=h2',
+          ],
+      { cwd: backendDir, stdio: 'inherit', env },
+    );
 
 function shutdown(signal) {
   child.kill(signal);
