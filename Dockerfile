@@ -21,12 +21,16 @@ WORKDIR /build
 
 COPY backend/pom.xml ./pom.xml
 COPY backend/checkstyle.xml ./checkstyle.xml
+COPY backend/mvnw ./mvnw
+COPY backend/.mvn ./.mvn
 RUN --mount=type=cache,target=/root/.m2 \
-    mvn -B -ntp dependency:go-offline
+    ./mvnw -B -ntp dependency:go-offline
 
 COPY backend/src ./src
 RUN --mount=type=cache,target=/root/.m2 \
-    mvn -B -ntp clean package -DskipTests
+    ./mvnw -B -ntp clean package -DskipTests
+
+RUN echo "{\"name\":\"${APP_NAME}\",\"version\":\"${APP_VERSION}\",\"revision\":\"${APP_REVISION}\",\"created\":\"${APP_CREATED}\"}" > /build/version.json
 
 # ===========================================================================
 # STAGE 2 — final.
@@ -53,8 +57,7 @@ LABEL org.opencontainers.image.title="${APP_TITLE}" \
 
 WORKDIR /app
 COPY --from=build --chown=65532:65532 /build/target/*.jar /app/app.jar
-
-RUN echo "{\"name\":\"${APP_NAME}\",\"version\":\"${APP_VERSION}\",\"revision\":\"${APP_REVISION}\",\"created\":\"${APP_CREATED}\"}" > /app/version.json
+COPY --from=build --chown=65532:65532 /build/version.json /app/version.json
 
 USER 65532:65532
 

@@ -28,6 +28,8 @@ COPY src ./src
 RUN --mount=type=cache,target=/root/.m2 \
     ./mvnw -B -ntp clean package -DskipTests
 
+RUN echo "{\"name\":\"${APP_NAME}\",\"version\":\"${APP_VERSION}\",\"revision\":\"${APP_REVISION}\",\"created\":\"${APP_CREATED}\"}" > /build/version.json
+
 # ===========================================================================
 # STAGE 2 — final.
 # ===========================================================================
@@ -53,9 +55,7 @@ LABEL org.opencontainers.image.title="${APP_TITLE}" \
 
 WORKDIR /app
 COPY --from=build --chown=65532:65532 /build/target/*.jar /app/app.jar
-
-# Metadatos de auditoria en runtime (no sensibles; los consume /ops).
-RUN echo "{\"name\":\"${APP_NAME}\",\"version\":\"${APP_VERSION}\",\"revision\":\"${APP_REVISION}\",\"created\":\"${APP_CREATED}\"}" > /app/version.json
+COPY --from=build --chown=65532:65532 /build/version.json /app/version.json
 
 USER 65532:65532
 
