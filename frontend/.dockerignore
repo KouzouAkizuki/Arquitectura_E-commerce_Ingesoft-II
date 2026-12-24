@@ -1,0 +1,45 @@
+# --- Tests y arnes E2E -------------------------------------------------------
+src/test
+src/test/**
+src/**/__tests__
+src/**/__tests__/**
+e2e
+e2e/**
+playwright-report
+playwright-report/**
+test-results
+test-results/**
+playwright.config.ts
+
+# --- Archivos de entorno y credenciales --------------------------------------
+.env
+.env.*
+!.env.example
+
+# --- Certificados y claves privadas ------------------------------------------
+*.pem
+*.key
+*.crt
+*.p12
+
+# --- Artefactos y caches locales --------------------------------------------
+node_modules
+node_modules/**
+dist
+dist/**
+coverage
+coverage/**
+*.log
+.vite
+.cache
+.eslintcache
+
+# --- IDEs y sistema operativo -----------------------------------------------
+.idea
+.vscode
+*.iml
+.DS_Store
+Thumbs.db
+
+# --- Documentacion local ------------------------------------------------------
+*.md

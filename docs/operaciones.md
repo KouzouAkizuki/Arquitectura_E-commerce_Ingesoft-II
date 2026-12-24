@@ -141,7 +141,141 @@ Procedimiento de release (resumen):
 
 ---
 
-## 6. Verificación post-despliegue (checklist del operador)
+## 6. Pipeline de imágenes Docker (GHCR)
+
+### 6.1 Workflows
+
+| Workflow | Disparador | Comportamiento |
+|----------|------------|----------------|
+| [`release.yml`](../.github/workflows/release.yml) | push de tag `vX.Y.Z[-pre][+build]` | Publica la imagen en GHCR con etiquetas deterministas, attestation, SBOM, escaneo Trivy y verificación de secretos; crea el release de GitHub con las notas del CHANGELOG |
+| [`ci-build.yml`](../.github/workflows/ci-build.yml) | push a ramas; PR a `main` | Push: construye **sin publicar**. PR: publica con etiqueta **efímera** `pr-<n>-sha-<corto>` y la elimina al cerrar la PR |
+
+### 6.2 Estrategia de etiquetas (release)
+
+El nombre de la imagen se resuelve **dinámicamente** desde el contexto del
+workflow: `ghcr.io/<owner en minúsculas>/<repo en minúsculas>` (sin valores
+hardcodeados). Etiquetas generadas por `release.yml`:
+
+| Etiqueta | Condición | Semántica |
+|----------|-----------|-----------|
+| `<versión>` | siempre | versión limpia del tag, sin prefijo `v` (ej. `1.2.0`) |
+| `<major>` | siempre | major flotante; se re-apunta en cada release de esa major |
+| `<major>.<minor>` | siempre | major.minor flotante |
+| `latest` | solo si **no** es prerelease | nunca en `-rc`/`-beta`/`-alpha` |
+| `sha-<corto>` | siempre | inmutable, ligada al SHA del commit → auditoría y rollback |
+
+### 6.3 Validaciones previas (fallan el workflow)
+
+1. **Formato del tag**: debe cumplir `vMAJOR.MINOR.PATCH[-prerelease][+build]`
+   (regex estricta en `release.yml`, paso "Validar formato del tag").
+2. **Presencia en el CHANGELOG**: la versión debe tener sección propia
+   (`## [X.Y.Z] — AAAA-MM-DD`); si no existe, falla.
+3. **Orden**: la versión debe ser la **más alta** registrada en el CHANGELOG
+   (comparación con `sort -V`); publicar una versión antigua falla.
+
+### 6.4 Extracción del CHANGELOG (notas de release y metadatos)
+
+Mecanismo (idéntico en `validate-tag` y `create-release` de `release.yml`):
+una máquina de estados `awk` que:
+
+- localiza el encabezado `## ` cuyo campo de versión coincide con la versión
+  del tag, tolerando corchetes opcionales, prefijo `v` opcional y separadores
+  de fecha `—`, `–` o `-` (cubre las variantes comunes de Keep a Changelog);
+- extrae la sección hasta el siguiente encabezado `## ` o el fin del archivo;
+- valida que la extracción no esté vacía (`-s`).
+
+La sección extraída se usa como **cuerpo del release de GitHub**
+(`softprops/action-gh-release` con `body_path`) y, vía los `labels`/`build-args`
+del build, queda reflejada en las **etiquetas OCI** de la imagen
+(`org.opencontainers.image.version`, `.revision`, `.created`, `.url` con la
+URL del release).
+
+### 6.5 Escaneo de vulnerabilidades y umbral
+
+- Herramienta: **Trivy** (`aquasecurity/trivy-action@0.28.0`) sobre la imagen
+  ya publicada.
+- **Umbral aceptable: CRITICAL = 0 y HIGH = 0** (`exit-code: 1`,
+  `severity: CRITICAL,HIGH`, `ignore-unfixed: true`).
+- Comportamiento ante hallazgos: el job `build-and-publish` **falla** y la
+  imagen **no se marca como apta para producción**; el reporte SARIF se sube
+  a la pestaña *Security* para triaje (`if: always()`).
+
+### 6.6 Secretos: política y verificación automática
+
+- **Build:** prohibido `COPY`/`ARG` para secretos. Secretos de compilación
+  (p. ej. credenciales de un registro externo) se pasan con monturas de
+  **BuildKit** (`--secret id=...,src=...` / `secrets:` en build-push-action);
+  se montan en `/run/secrets` solo durante el `RUN` que los declara y nunca
+  persisten en capas ni en logs.
+- **Runtime:** `JWT_SECRET`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`,
+  `CORS_ALLOWED_ORIGINS` se inyectan **siempre por variables de entorno** de
+  la plataforma (Kubernetes Secret → env; compose `environment`; ECS secrets).
+  El backend es fail-fast: sin `JWT_SECRET` ≥ 32 bytes no arranca.
+- **Verificación automática post-publicación** (paso "Verificar que la imagen
+  no contiene secretos" en ambos workflows):
+  1. `docker history` — inspección del historial de capas;
+  2. `docker export` + `tar` + `grep` — patrones conocidos de credenciales
+     (GitHub PAT, OpenAI, AWS, Slack, claves privadas PEM, JWTs);
+  3. `docker inspect` — variables de entorno sensibles en la imagen.
+
+### 6.7 Rollback y recuperación
+
+**Rollback a una versión previa** (usando la etiqueta inmutable `sha-<corto>`):
+
+```bash
+# 1) Identificar el SHA corto del commit de la versión buena
+#    (aparece en la etiqueta sha-<corto> y en org.opencontainers.image.revision)
+docker pull ghcr.io/<owner>/<repo>:sha-abc1234
+docker tag ghcr.io/<owner>/<repo>:sha-abc1234 ghcr.io/<owner>/<repo>:rollback
+
+# 2) Re-apuntar las etiquetas flotantes al artefacto bueno
+docker pull ghcr.io/<owner>/<repo>:sha-abc1234
+docker tag ghcr.io/<owner>/<repo>:sha-abc1234 ghcr.io/<owner>/<repo>:latest
+docker tag ghcr.io/<owner>/<repo>:sha-abc1234 ghcr.io/<owner>/<repo>:1   # major
+docker tag ghcr.io/<owner>/<repo>:sha-abc1234 ghcr.io/<owner>/<repo>:1.2 # major.minor
+docker push ghcr.io/<owner>/<repo>:rollback
+docker push ghcr.io/<owner>/<repo>:latest
+```
+
+> En GHCR, eliminar/sobrescribir etiquetas requiere permisos de
+> administración del paquete (Settings del paquete → Manage Actions access).
+> La etiqueta `sha-<corto>` **nunca se sobrescribe**: es el ancla de rollback.
+
+**Si el tag se publica por error:**
+
+1. **Eliminar el tag de Git**: `git push --delete origin vX.Y.Z` (y
+   `git tag -d vX.Y.Z` localmente).
+2. **Eliminar la versión de GHCR**: Settings del paquete → Versions →
+   eliminar la versión correspondiente del digest (o vía API `/users/{owner}/packages/container/{repo}/versions/{id}` con token de administración).
+3. **Eliminar el release de GitHub**: desde la UI del release o
+   `gh release delete vX.Y.Z --cleanup-tag`.
+4. **Revertir etiquetas flotantes**: re-apuntar `latest`/`major`/`major.minor`
+   al último artefacto bueno con la técnica del rollback (arriba).
+5. **Registrar el incidente** en el CHANGELOG si afectó a consumidores.
+
+### 6.8 Checklist de primera ejecución en un entorno real
+
+- [ ] Verificar que el repositorio existe en GitHub y el paquete GHCR se creó
+      (primer push activa la creación automática del paquete).
+- [ ] Comprobar permisos del token: el workflow usa `GITHUB_TOKEN` con
+      `packages: write`, `contents: write`, `id-token: write`,
+      `security-events: write` (bloque `permissions` de `release.yml`).
+- [ ] Ejecutar un push de tag de prueba: `git tag v0.0.1-rc.1 && git push origin v0.0.1-rc.1`.
+- [ ] Confirmar en la pestaña *Actions* que `validate-tag` pasa (formato +
+      CHANGELOG + orden) y que `build-and-publish` termina en verde.
+- [ ] Verificar las etiquetas en GHCR: `ghcr.io/<owner>/<repo>:0.0.1-rc.1`,
+      `:0`, `:0.0`, `:sha-<corto>` (sin `latest`, por ser prerelease).
+- [ ] Verificar el release de GitHub creado con las notas del CHANGELOG.
+- [ ] Revisar el escaneo Trivy en la pestaña *Security* (debe estar en 0
+      CRITICAL/HIGH o triajado).
+- [ ] Ejecutar la verificación de secretos manualmente sobre la imagen:
+      `docker history`, `docker export | tar -xO | grep`, `docker inspect`.
+- [ ] Probar el rollback con la etiqueta `sha-<corto>` en un entorno de staging.
+- [ ] Documentar el procedimiento en el runbook del equipo.
+
+---
+
+## 7. Verificación post-despliegue (checklist del operador)
 
 ```bash
 # 1. API pública responde con el seed (8 productos):

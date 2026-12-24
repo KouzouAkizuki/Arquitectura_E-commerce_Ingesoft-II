@@ -108,6 +108,40 @@ limpia) está en [scripts/e2e-checkpoints.ps1](scripts/e2e-checkpoints.ps1).
 Módulos completos, verificación E2E en verde, v1.1.0. Historial en
 [CHANGELOG.md](CHANGELOG.md).
 
+## CI/CD de imágenes Docker (GHCR)
+
+Pipeline reproducible de construcción, etiquetado y publicación de imágenes
+en **GitHub Container Registry** (GHCR), gobernado por **tags semánticos** y
+el **CHANGELOG**. Detalles completos en [docs/operaciones.md](docs/operaciones.md).
+
+| Workflow | Disparador | Qué hace |
+|----------|------------|----------|
+| [`release.yml`](.github/workflows/release.yml) | push de tag `vX.Y.Z` | Valida formato semántico + presencia en CHANGELOG + orden de versiones; construye multiarquitectura; publica en GHCR con etiquetas deterministas; attestation + SBOM; escaneo Trivy (umbral CRITICAL/HIGH = 0); verificación de secretos; crea el release de GitHub con las notas del CHANGELOG |
+| [`ci-build.yml`](.github/workflows/ci-build.yml) | push a ramas y PRs | Push: construye **sin publicar**. PR: publica con etiqueta **efímera** `pr-<n>-sha-<corto>` y la limpia al cerrar |
+
+### Estrategia de etiquetas (release)
+
+| Etiqueta | Cuándo | Propósito |
+|----------|--------|-----------|
+| `<versión>` (ej. `1.2.0`) | siempre | versión limpia del tag, sin prefijo `v` |
+| `<major>` (ej. `1`) | siempre | major flotante, se actualiza automáticamente |
+| `<major>.<minor>` (ej. `1.2`) | siempre | major.minor flotante |
+| `latest` | solo releases estables | nunca en prereleases (`-rc`, `-beta`, …) |
+| `sha-<corto>` | siempre | inmutable, derivada del SHA del commit → auditoría y rollback |
+
+### Secretos: política
+
+- **Build:** ningún secreto entra por `COPY` ni `ARG`. Los secretos de
+  compilación (p. ej. credenciales de un registro externo) usan monturas de
+  **BuildKit** (`--secret id=...,src=...`): se montan en `/run/secrets` solo
+  durante el `RUN` que los declara y nunca persisten en capas ni en logs.
+- **Runtime:** `JWT_SECRET`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` y
+  `CORS_ALLOWED_ORIGINS` se inyectan **siempre por variables de entorno** de
+  la plataforma de destino (Kubernetes Secret → env, compose, ECS). El
+  backend falla al arrancar (fail-fast) si falta `JWT_SECRET` ≥ 32 bytes.
+- **GHCR:** autenticación con el token del runner (`GITHUB_TOKEN`), sin
+  tokens persistidos en disco ni en el entorno del job.
+
 ## Licencia
 
 AGPL-3.0. Véase [LICENSE](LICENSE).
