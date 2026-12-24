@@ -5,6 +5,21 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/),
 y este proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [1.2.0] — 2026-12-24
+
+### Fixed
+
+- `trivy-action` actualizado a `v0.35.0` en `ci-build.yml` y `release.yml`:
+  la versión anterior (`0.28.0`/`v0.28.0`) estaba rota por referencias
+  inexistentes a `aquasecurity/trivy-action@0.28.0` (sin prefijo `v`) y a
+  `aquasecurity/setup-trivy@v0.2.1` (tag eliminado). La nueva versión pinea
+  `setup-trivy` por hash, evitando la rotura en cadena.
+- Contenedor frontend (nginx): se otorgan permisos de escritura al usuario
+  `nginx` (UID 101) sobre `/var/cache/nginx`, `/var/run` y `/var/log/nginx`
+  mediante `chown` en el Dockerfile. Antes, con `USER 101:101`, nginx fallaba
+  al crear `/var/cache/nginx/client_temp` (`mkdir() ... Permission denied`)
+  porque el paquete crea esos directorios como `root:root` con permisos `755`.
+
 ## [1.1.1] — 2026-12-22
 
 ### Added
@@ -92,7 +107,3 @@ aditivos.
 Línea base inicial auditada (tag `baseline-pre-audit-fixes`): e-commerce
 completo (auth, catálogo, carrito, checkout con pago simulado, órdenes, paneles
 admin) con pruebas unitarias/contrato y verificación E2E manual.
-
-[Unreleased]: https://github.com/ShryhakAkizuki/Arquitectura_E-commerce_Ingesoft-II/compare/v1.0.0...HEAD
-[1.1.0]: https://github.com/ShryhakAkizuki/Arquitectura_E-commerce_Ingesoft-II/releases/tag/v1.1.0
-[1.0.0]: https://github.com/ShryhakAkizuki/Arquitectura_E-commerce_Ingesoft-II/releases/tag/v1.0.0

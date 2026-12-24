@@ -51,8 +51,6 @@ LABEL org.opencontainers.image.title="${APP_TITLE}" \
 COPY --from=build /build/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-RUN chown -R nginx:nginx /var/cache/nginx /var/run /var/log/nginx
-
 USER 101:101
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
