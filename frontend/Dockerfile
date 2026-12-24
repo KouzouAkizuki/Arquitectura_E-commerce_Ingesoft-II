@@ -48,6 +48,14 @@ LABEL org.opencontainers.image.title="${APP_TITLE}" \
       org.opencontainers.image.source="${APP_SOURCE}" \
       org.opencontainers.image.url="${APP_URL}"
 
+RUN mkdir -p /tmp/nginx/client_body /tmp/nginx/proxy /tmp/nginx/fastcgi \
+             /tmp/nginx/uwsgi /tmp/nginx/scgi \
+    && sed -i \
+        -e 's|/run/nginx\.pid|/tmp/nginx.pid|' \
+        -e 's|/var/log/nginx/|/tmp/nginx-log-|' \
+        -e 's/^user .*$/# &/' \
+        /etc/nginx/nginx.conf
+
 COPY --from=build /build/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
@@ -58,4 +66,5 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
 
 EXPOSE 80
 
+ENTRYPOINT []
 CMD ["nginx", "-g", "daemon off;"]
